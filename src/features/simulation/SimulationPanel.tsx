@@ -1,0 +1,128 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { RunState, RunStatus, SimulationRunController } from '../../application/simulation-run.js';
+import { BROWSER_LIMITS } from '../../application/worker-protocol.js';
+import { createBrowserSimulationController } from '../../infrastructure/worker/worker-client.js';
+import { fieldLabels, parseDraft, presetDraft, type ArrivalKind, type Draft, type DurationKind, type FormError, type NumericField, type Preset } from './form.js';
+import { SimulationResults } from './SimulationResults.js';
+
+const statusLabels: Record<RunStatus, string> = {
+  idle: 'Idle', starting: 'Starting', running: 'Running', cancelling: 'Cancelling', complete: 'Completed',
+  truncated: 'Truncated', cancelled: 'Cancelled', error: 'Failed',
+};
+const activeStatuses: readonly RunStatus[] = ['starting', 'running', 'cancelling'];
+
+function NumericInput({ field, draft, errors, onChange, hint, decimal = false }: {
+  field: NumericField; draft: Draft; errors: readonly FormError[]; onChange: (field: NumericField, value: string) => void; hint?: string; decimal?: boolean;
+}) {
+  const error = errors.find((item) => item.field === field);
+  const id = `simulation-${field}`;
+  return <div className="form-field"><label htmlFor={id}>{fieldLabels[field]}</label>
+    <input id={id} type="text" inputMode={decimal ? 'decimal' : 'numeric'} value={draft[field]} onChange={(event) => onChange(field, event.target.value)} aria-invalid={error ? true : undefined} aria-describedby={[hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined} />
+    {hint && <span className="field-hint" id={`${id}-hint`}>{hint}</span>}
+    {error && <span className="field-error" id={`${id}-error`}>{error.message}</span>}
+  </div>;
+}
+
+function ServiceFields({ service, draft, errors, onChange, onKindChange }: {
+  service: 'api' | 'database'; draft: Draft; errors: readonly FormError[];
+  onChange: (field: NumericField, value: string) => void; onKindChange: (service: 'api' | 'database', value: DurationKind) => void;
+}) {
+  const api = service === 'api';
+  const kind = api ? draft.apiDurationKind : draft.databaseDurationKind;
+  const field = (name: 'capacity' | 'queue' | 'duration' | 'min' | 'max'): NumericField => {
+    const lookup = api
+      ? { capacity: 'apiCapacity', queue: 'apiQueueCapacity', duration: 'apiDurationMs', min: 'apiMinMs', max: 'apiMaxMs' } as const
+      : { capacity: 'databaseCapacity', queue: 'databaseQueueCapacity', duration: 'databaseDurationMs', min: 'databaseMinMs', max: 'databaseMaxMs' } as const;
+    return lookup[name];
+  };
+  return <fieldset className="form-group"><legend>{api ? 'API server' : 'Database'}</legend>
+    <div className="form-grid">
+      <NumericInput field={field('capacity')} draft={draft} errors={errors} onChange={onChange} hint="Parallel service slots" />
+      <NumericInput field={field('queue')} draft={draft} errors={errors} onChange={onChange} hint="Waiting places, excluding slots" />
+      <div className="form-field"><label htmlFor={`${service}-duration-kind`}>Service duration</label>
+        <select id={`${service}-duration-kind`} aria-describedby={`${service}-duration-hint`} value={kind} onChange={(event) => onKindChange(service, event.target.value === 'fixed' ? 'fixed' : 'discrete_uniform')}>
+          <option value="fixed">Fixed</option><option value="discrete_uniform">Discrete uniform</option>
+        </select><span className="field-hint" id={`${service}-duration-hint`}>Sampled when service starts</span></div>
+      {kind === 'fixed'
+        ? <NumericInput field={field('duration')} draft={draft} errors={errors} onChange={onChange} hint="Milliseconds" />
+        : <><NumericInput field={field('min')} draft={draft} errors={errors} onChange={onChange} hint="Milliseconds, inclusive" /><NumericInput field={field('max')} draft={draft} errors={errors} onChange={onChange} hint="Milliseconds, inclusive" /></>}
+    </div>
+  </fieldset>;
+}
+
+export function SimulationPanel() {
+  const [preset, setPreset] = useState<Preset>('fixed');
+  const [draft, setDraft] = useState<Draft>(() => presetDraft('fixed'));
+  const [errors, setErrors] = useState<readonly FormError[]>([]);
+  const [run, setRun] = useState<RunState | null>(null);
+  const controllerRef = useRef<SimulationRunController | null>(null);
+  const startButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const resetButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const controller = createBrowserSimulationController();
+    controllerRef.current = controller;
+    setRun(controller.getState());
+    const unsubscribe = controller.subscribe(setRun);
+    return () => { controllerRef.current = null; unsubscribe(); controller.dispose(); };
+  }, []);
+
+  const active = run !== null && activeStatuses.includes(run.status);
+  const editNumber = (field: NumericField, value: string) => {
+    setDraft((current) => ({ ...current, [field]: value }));
+    setErrors((current) => current.filter((error) => error.field !== field
+      && !(error.field === 'arrival' && ['horizonMs', 'gapMs', 'ratePerSecond'].includes(field))
+      && error.dependsOn !== field));
+  };
+  const changeKind = (service: 'api' | 'database', value: DurationKind) => {
+    setDraft((current) => service === 'api' ? { ...current, apiDurationKind: value } : { ...current, databaseDurationKind: value });
+    const durationFields = service === 'api' ? ['apiDurationMs', 'apiMinMs', 'apiMaxMs'] : ['databaseDurationMs', 'databaseMinMs', 'databaseMaxMs'];
+    setErrors((current) => current.filter((error) => !durationFields.includes(error.field)));
+  };
+  const choosePreset = (value: Preset) => { setPreset(value); setDraft(presetDraft(value)); setErrors([]); };
+  const start = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const parsed = parseDraft(draft);
+    if (!parsed.ok) { setErrors(parsed.errors); return; }
+    setErrors([]);
+    if (document.activeElement === startButtonRef.current || event.currentTarget.querySelector('.runner-fields')?.contains(document.activeElement)) {
+      resetButtonRef.current?.focus();
+    }
+    controllerRef.current?.start(parsed.config);
+  };
+  const cancel = () => {
+    if (document.activeElement === cancelButtonRef.current) resetButtonRef.current?.focus();
+    controllerRef.current?.cancel();
+  };
+  const reset = () => { controllerRef.current?.reset(); setDraft(presetDraft(preset)); setErrors([]); };
+
+  return <section className="panel runner" id="simulation" aria-labelledby="runner-title">
+    <div className="panel-heading"><div><p className="section-label">02 / SIMULATION</p><h2 id="runner-title">Run the baseline model</h2></div><span className="tag">BROWSER-SIDE</span></div>
+    <p className="panel-intro">Adjust the traffic and two service stages, then run a simulated workload locally. Results describe this simplified model, not production-system predictions.</p>
+    <form onSubmit={start} noValidate>
+      <fieldset className="runner-fields" disabled={active || run === null}>
+        <div className="form-grid top-fields">
+          <div className="form-field"><label htmlFor="simulation-preset">Starting preset</label><select id="simulation-preset" aria-describedby="simulation-preset-hint" value={preset} onChange={(event) => choosePreset(event.target.value === 'stochastic' ? 'stochastic' : 'fixed')}><option value="fixed">Fixed workload</option><option value="stochastic">Stochastic workload</option></select><span className="field-hint" id="simulation-preset-hint">Selecting a preset replaces the draft.</span></div>
+          <NumericInput field="seed" draft={draft} errors={errors} onChange={editNumber} hint="Nonzero 32-bit integer" />
+          <NumericInput field="horizonMs" draft={draft} errors={errors} onChange={editNumber} hint="Arrival window, milliseconds" />
+        </div>
+        <fieldset className="form-group" aria-describedby={errors.some((error) => error.field === 'arrival') ? 'simulation-arrival-error' : undefined}><legend>Traffic arrivals</legend><div className="form-grid">
+          <div className="form-field"><label htmlFor="simulation-arrival-kind">Arrival distribution</label><select id="simulation-arrival-kind" aria-describedby="simulation-arrival-kind-hint" value={draft.arrivalKind} onChange={(event) => { const kind: ArrivalKind = event.target.value === 'fixed' ? 'fixed' : 'quantized_exponential'; setDraft((current) => ({ ...current, arrivalKind: kind })); setErrors((current) => current.filter((error) => !['arrival', 'gapMs', 'ratePerSecond'].includes(error.field))); }}><option value="fixed">Fixed gap</option><option value="quantized_exponential">Quantized exponential</option></select><span className="field-hint" id="simulation-arrival-kind-hint">Exponential arrivals use a 1 ms grid.</span></div>
+          {draft.arrivalKind === 'fixed' ? <NumericInput field="gapMs" draft={draft} errors={errors} onChange={editNumber} hint="Milliseconds between arrivals" /> : <NumericInput field="ratePerSecond" draft={draft} errors={errors} onChange={editNumber} hint="Requests/s, from 0.001 to 100" decimal />}
+        </div></fieldset>
+        <ServiceFields service="api" draft={draft} errors={errors} onChange={editNumber} onKindChange={changeKind} />
+        <ServiceFields service="database" draft={draft} errors={errors} onChange={editNumber} onKindChange={changeKind} />
+      </fieldset>
+      <details className="safety-limits"><summary>Browser safety limits</summary><p>Each run allows up to {BROWSER_LIMITS.maxRequests.toLocaleString('en-US')} requests, {BROWSER_LIMITS.maxProcessedEvents.toLocaleString('en-US')} processed events, {BROWSER_LIMITS.maxScheduledEvents.toLocaleString('en-US')} scheduled events, {BROWSER_LIMITS.maxPendingEvents.toLocaleString('en-US')} pending events, and {BROWSER_LIMITS.maxDrainMs.toLocaleString('en-US')} ms of simulated drain. Hitting a limit can produce a partial result.</p></details>
+      {errors.length > 0 && <div className="form-errors" role="alert"><strong>Check your configuration</strong><ul>{errors.map((error, index) => <li id={error.field === 'arrival' && errors.findIndex((item) => item.field === 'arrival') === index ? 'simulation-arrival-error' : undefined} key={`${error.field}-${index}`}>{error.field === 'arrival' ? 'Traffic' : fieldLabels[error.field]}: {error.message}</li>)}</ul></div>}
+      <div className="runner-actions"><button ref={startButtonRef} className="primary-button" type="submit" disabled={active || run === null}>Start simulation</button><button ref={cancelButtonRef} type="button" onClick={cancel} disabled={!active || run?.status === 'cancelling'}>Cancel</button><button ref={resetButtonRef} type="button" onClick={reset} disabled={run === null}>Reset</button></div>
+    </form>
+    <div className="run-status"><p role="status" aria-live="polite" aria-atomic="true"><span className={`run-dot ${run?.status ?? 'idle'}`} aria-hidden="true" />{run === null ? 'Preparing runner' : statusLabels[run.status]}</p>
+      {active && run && <p className="run-progress" aria-live="off">Processed {run.processedEvents.toLocaleString('en-US')} events · Logical time {run.nowMs.toLocaleString('en-US')} ms</p>}
+      {run?.error && <p className="run-error" role="alert">{run.error.message}</p>}
+    </div>
+    {run?.result && <SimulationResults result={run.result} />}
+    <p className="runner-note">Same configuration and seed reproduce results within the same engine build and JavaScript environment. Fixed inputs do not use random draws. Stochastic replay may differ between runtimes.</p>
+  </section>;
+}

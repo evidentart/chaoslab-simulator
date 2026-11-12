@@ -1,0 +1,53 @@
+name: Bug report
+description: Report a reproducible ChaosLab defect
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: "Do not post credentials, personal data, or sensitive vulnerability details here. Follow SECURITY.md for security reports."
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Include the smallest scenario and exact steps that reproduce the defect.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Engine version or commit
+      description: A commit SHA is useful for an unreleased checkout.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Scenario configuration and seed
+      description: Remove any private information before pasting configuration.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Relevant output
+      description: Include result counters, status, timestamps, or errors that help reproduce the issue.
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Node.js version, and npm version.
+    validations:
+      required: true
