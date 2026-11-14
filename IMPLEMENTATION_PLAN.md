@@ -60,6 +60,6 @@ Add versioned scenario import/export and optional bounded browser storage. Then 
 
 ## Cross-cutting gates
 
-- Keep package versions and the lockfile reproducible; verify peer dependency resolution, clean install, builds, and static hosting base paths when dependencies change. `package.json` declares Node.js `^22.12.0 || ^24.0.0 || >=26.0.0`; the configured CI workflow targets Node.js 22 only and has not yet run in the new repository. Verify other declared versions before claiming their test coverage.
+- Keep package versions and the lockfile reproducible; verify peer dependency resolution, clean install, builds, and static hosting base paths when dependencies change. `package.json` declares Node.js `^22.12.0 || ^24.0.0 || >=26.0.0`; the configured CI workflow targets Node.js 22 only. Verify other declared versions before claiming their test coverage.
 - Treat engine changes as model changes when they alter event order, random draws, state transitions, or metrics. Keep golden fixtures and record version changes.
 - Benchmark only after the engine is correct. Establish browser-specific request/event limits from measurements, and keep conservative defaults until then.

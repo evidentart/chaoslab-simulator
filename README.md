@@ -29,7 +29,7 @@ Planned separately are scenario persistence and export, and an explicitly specif
 
 ## Getting started
 
-The Node.js range declared in `package.json` is `^22.12.0 || ^24.0.0 || >=26.0.0`. The configured CI workflow targets Node.js 22 and has not yet run in the new repository; it does not cover the other declared versions. Use a compatible Node.js installation and npm. From the repository root:
+The Node.js range declared in `package.json` is `^22.12.0 || ^24.0.0 || >=26.0.0`. The configured CI workflow targets Node.js 22; it does not cover the other declared versions. Use a compatible Node.js installation and npm. From the repository root:
 
 ```sh
 npm ci

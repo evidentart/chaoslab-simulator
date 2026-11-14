@@ -13,7 +13,7 @@ No Contributor License Agreement or Developer Certificate of Origin sign-off is 
 
 ## Local setup
 
-The Node.js range declared in `package.json` is `^22.12.0 || ^24.0.0 || >=26.0.0`; the configured CI workflow targets Node.js 22 and has not yet run in the new repository. Other declared versions are not covered by that workflow. Use project-local dependencies: `.npmrc` directs npm's cache to `.npm-cache/`, and `npm ci` installs locked dependencies in `node_modules/`. These directories and the `dist/` and `dist-web/` build outputs are Git-ignored.
+The Node.js range declared in `package.json` is `^22.12.0 || ^24.0.0 || >=26.0.0`; the configured CI workflow targets Node.js 22. Other declared versions are not covered by that workflow. Use project-local dependencies: `.npmrc` directs npm's cache to `.npm-cache/`, and `npm ci` installs locked dependencies in `node_modules/`. These directories and the `dist/` and `dist-web/` build outputs are Git-ignored.
 
 From the repository root on Windows (PowerShell or Command Prompt):
 
