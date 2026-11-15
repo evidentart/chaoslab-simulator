@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { SimulationPanel } from '../src/features/simulation/SimulationPanel.js';
 import { SimulationResults } from '../src/features/simulation/SimulationResults.js';
+import { ResultsDashboard } from '../src/features/simulation/ResultsDashboard.js';
 import { SimulationEngine, runScenario } from '../src/simulation/engine.js';
 import { fixture, stochasticFixture } from './fixture.js';
 
@@ -36,6 +37,7 @@ describe('simulation presentation', () => {
     expect(html).toMatch(/Window throughput<\/dt><dd>Not available<\/dd>/);
     expect(html).toContain('Submitted configuration');
     expect(html).toContain('Seed 1');
+    expect(html).toContain('No traffic observations: the arrival window is empty.');
   });
 
   it('labels real truncated results and retains submitted configuration', () => {
@@ -48,6 +50,18 @@ describe('simulation presentation', () => {
     expect(html).toContain('Seed 42');
     expect(html).toContain('Not available');
     expect(html).toContain('unfinished');
+    expect(html).toContain('Partial observations only.');
+  });
+
+  it('renders exact traffic intervals, counts, chart names and a keyboard selector', () => {
+    const result = runScenario(fixture());
+    const html = renderToStaticMarkup(createElement(SimulationResults, { result }));
+    expect(html).toContain('Traffic over time');
+    expect(html).toContain('role="img"');
+    expect(html).toContain('type="range"');
+    expect(html).toContain('aria-valuetext="[0, 1) ms: Offered 1, Completed 0, Rejected 0. Within arrival window"');
+    expect(html).toContain('<th scope="row">[5, 6)</th><td>0</td><td>1</td><td>0</td>');
+    expect(html).toContain('Exact traffic counts by half-open logical-time interval');
   });
 
   it('shows a real cancelled partial result and unavailable window metrics', () => {
@@ -60,5 +74,26 @@ describe('simulation presentation', () => {
     expect(html).toContain('partial run');
     expect(html).toMatch(/Window throughput<\/dt><dd>Not available<\/dd>/);
     expect(html).toContain('1 = 0 + 0 + 1');
+  });
+
+  it('shows observed unfinished work and unavailable window and latency values for an early cancellation', () => {
+    const engine = new SimulationEngine(fixture({ arrival: { horizonMs: 20, gapMs: 1 } }));
+    engine.step(1); engine.cancel();
+    const html = renderToStaticMarkup(createElement(ResultsDashboard, { result: engine.result() }));
+    expect(html).toContain('Partial run.');
+    expect(html).toMatch(/Unfinished<\/span><strong class="result-value">1<\/strong>/);
+    expect(html).toMatch(/API server<\/span><strong>Not available<\/strong>/);
+    expect(html).toMatch(/Minimum<\/span><strong>Not available<\/strong>/);
+    expect(html).toContain('no distribution or percentiles are collected');
+  });
+
+  it('uses event-derived utilization and completed latency summaries in the dashboard', () => {
+    const html = renderToStaticMarkup(createElement(ResultsDashboard, { result: runScenario(fixture()) }));
+    expect(html).toMatch(/API server<\/span><strong>100%<\/strong>/);
+    expect(html).toMatch(/Database<\/span><strong>0%<\/strong>/);
+    expect(html).toMatch(/Minimum<\/span><strong>5 ms<\/strong>/);
+    expect(html).toMatch(/Mean<\/span><strong>5 ms<\/strong>/);
+    expect(html).toMatch(/Maximum<\/span><strong>5 ms<\/strong>/);
+    expect(html).toContain('Stage counts are not unique-request totals');
   });
 });

@@ -24,6 +24,7 @@ Available today:
 - Validated configuration, execution budgets, drain limits, and labeled partial results for truncation or cancellation.
 - Event-derived request, latency, throughput, utilization, and queue-length summaries, with Node-based model tests and runnable examples.
 - A browser runner with fixed and stochastic presets, editable configuration, cancellation, and simulated result summaries.
+- A results dashboard with exact request outcomes, stage utilization and queue metrics, and completed-request latency summaries. Its Request activity chart shows exact offered, completed, and rejected counts: unconnected marks show exact interval counts on a shared scale, with denser runs combining adjacent source buckets by addition. The engine retains at most 128 source buckets; both displayed intervals and original buckets remain available in the data table. Hover or tap the chart, or expand bucket inspection for keyboard access. Drain events are included; incomplete runs are labeled partial.
 
 Planned separately are scenario persistence and export, and an explicitly specified failure model. Retries, circuit breakers, load balancing, and richer topologies are exploratory; they are not implemented. See the [roadmap](ROADMAP.md).
 

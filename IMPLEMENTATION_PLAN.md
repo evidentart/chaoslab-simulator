@@ -52,6 +52,12 @@ Add application commands and a dedicated Worker adapter using the versioned cont
 
 The current React/Vite page provides baseline configuration controls, a fixed-path overview, and result summaries. Tailwind, React Flow, and Recharts are not installed; add libraries only when a specific view needs them. Keep editable arbitrary topology out of scope. Acceptance: a visitor can configure, run, cancel, and understand the first scenario; metrics include units, denominators, and partial-status labels; a production build loads under `/` and a repository subpath; Playwright covers the main flow; and Node tests continue to run the engine without browser APIs.
 
+## Results visualization foundation
+
+Traffic over time adds an event-derived, bounded summary and responsive SVG chart with an exact table and keyboard bucket inspection. The result contract is engine version `m2.1.0`; no model policy or execution semantics change. Acceptance covers count conservation, interval boundaries, drain, partial runs, deterministic merging, safe-integer bounds, Worker validation/parity, and browser reflow. Manual screen-reader and native zoom verification remain open. This is a focused results view, not a general event trace or comparison subsystem.
+
+Local feature validation passed typecheck, 113 Node tests, the headless and frontend/Worker builds, and all 16 browser tests in each of installed Chrome and Edge. Twelve captured pre-change engine results matched all existing aggregate metrics and diagnostic transitions after excluding the engine-version label and new traffic field. This is local evidence, not CI for the uncommitted feature or manual accessibility verification.
+
 ## M5 — Persistence, export, and failure model
 
 **Depends on:** versioned M4 runs and an agreed failure policy.

@@ -1,4 +1,6 @@
 import type { NumericSummary, RunResult, ServiceResult, StopReason } from '../../domain/types.js';
+import { TrafficChart } from './TrafficChart.js';
+import { ResultsDashboard } from './ResultsDashboard.js';
 
 const reasonLabels: Record<StopReason, string> = {
   cancelled: 'Cancelled by visitor', drain_limit: 'Drain time limit reached', max_processed_events: 'Processed event limit reached',
@@ -26,7 +28,7 @@ function ServiceMetrics({ label, service }: { label: string; service: ServiceRes
   </section>;
 }
 
-export function SimulationResults({ result }: { result: RunResult }) {
+export function SimulationResults({ result, draftChanged = false }: { result: RunResult; draftChanged?: boolean }) {
   const { config } = result;
   const describeDuration = (duration: { kind: 'fixed'; durationMs: number } | { kind: 'discrete_uniform'; minMs: number; maxMs: number }) =>
     duration.kind === 'fixed' ? `fixed ${format(duration.durationMs)} ms` : `uniform ${format(duration.minMs)}–${format(duration.maxMs)} ms`;
@@ -35,16 +37,21 @@ export function SimulationResults({ result }: { result: RunResult }) {
     ? `Fixed gap ${format(config.arrival.gapMs)} ms`
     : `Quantized-exponential, ${format(config.arrival.ratePerSecond)} requests/s`;
   return <section className="runner-results" aria-labelledby="results-title">
-    <div className="result-heading"><div><p className="section-label">SIMULATED RESULTS</p><h3 id="results-title">Run {result.status === 'complete' ? 'completed' : result.status}</h3></div><span className="tag">{result.engineVersion} / MODEL {config.modelVersion}</span></div>
+    <div className="result-heading"><div><p className="section-label">03 <span>/</span> SIMULATED RESULTS</p><h3 id="results-title">Run {result.status === 'complete' ? 'completed' : result.status}</h3></div><span className="result-version">{result.engineVersion} <span>/</span> MODEL {config.modelVersion}</span></div>
+    {draftChanged && <p className="draft-notice" role="status">Previous run — configuration has changed.</p>}
     {result.status !== 'complete' && <p className="partial-notice">This is a partial run. Unfinished requests are included in accounting; window metrics may be unavailable. Do not interpret it as a completed estimate.</p>}
-    <p className="result-caption">Seed {format(config.seed)} · Stop: {result.stopReason === null ? 'Naturally complete' : reasonLabels[result.stopReason]} · Logical stop {format(result.stopTimeMs)} ms</p>
-    <p className="result-caption">Arrival window [0, {format(config.arrival.horizonMs)}) ms; observed through {format(result.observedUntilMs)} ms. Completion and latency totals include drain after the arrival window.</p>
-    <dl className="result-cards">
-      <div><dt>Offered</dt><dd>{format(result.offered)}</dd></div><div><dt>Completed</dt><dd>{format(result.completed)}</dd></div>
-      <div><dt>Rejected</dt><dd>{format(result.rejected)}</dd></div><div><dt>Unfinished</dt><dd>{format(result.unfinished)}</dd></div>
-    </dl>
+    <div className="result-metadata"><p className="result-caption">Seed <strong>{format(config.seed)}</strong><span aria-hidden="true"> / </span> Stop: <strong>{result.stopReason === null ? 'Naturally complete' : reasonLabels[result.stopReason]}</strong><span aria-hidden="true"> / </span> Logical stop <strong>{format(result.stopTimeMs)} ms</strong></p>
+    <p className="result-caption">Arrival window [0, {format(config.arrival.horizonMs)}) ms; observed through {format(result.observedUntilMs)} ms. Completion and latency totals include drain after the arrival window.</p></div>
+    <div className="results-overview" aria-label="Run summary">
+      <div><span>Offered</span><strong>{format(result.offered)}</strong></div><div><span>Completed</span><strong>{format(result.completed)}</strong></div><div><span>Rejected</span><strong>{format(result.rejected)}</strong></div><div><span>Mean completed latency</span><strong>{milliseconds(result.latencyMs.mean)}</strong></div>
+      {result.status !== 'complete' && <div><span>Unfinished</span><strong>{format(result.unfinished)}</strong></div>}
+    </div>
+    <TrafficChart result={result} />
+    <ResultsDashboard result={result} />
     <p className="accounting">Offered = completed + rejected + unfinished: {format(result.offered)} = {format(result.completed)} + {format(result.rejected)} + {format(result.unfinished)}</p>
-    <dl className="result-list">
+    <details className="dashboard-disclosure result-details"><summary>Detailed run metrics <span>WINDOW &amp; SERVICE STAGES</span></summary>
+    <div className="details-heading"><div><p className="section-label">RUN BREAKDOWN</p><h4>Detailed metrics</h4></div><span>Arrival window &amp; service stages</span></div>
+    <dl className="result-list run-metrics">
       <div><dt>Completed / offered</dt><dd>{percent(result.completionFraction)}</dd></div>
       <div><dt>Rejected / offered</dt><dd>{percent(result.rejectionFraction)}</dd></div>
       <div><dt>Window throughput</dt><dd>{result.windowThroughputPerSecond === null ? 'Not available' : `${format(result.windowThroughputPerSecond)} requests/s`}</dd></div>
@@ -55,6 +62,7 @@ export function SimulationResults({ result }: { result: RunResult }) {
     <Summary label="End-to-end latency, completed requests only" summary={result.latencyMs} />
     <p className="metric-note">Window throughput counts completions in [0, horizon) divided by horizon in seconds. Utilization is busy-slot time / (capacity × horizon); queue length is time-weighted over that same window. Zero denominators or an incomplete window are shown as not available.</p>
     <div className="service-results"><ServiceMetrics label="API" service={result.api} /><ServiceMetrics label="Database" service={result.database} /></div>
+    </details>
     <details className="submitted-config"><summary>Submitted configuration</summary>
       <p>{traffic} · Horizon {format(config.arrival.horizonMs)} ms · Seed {format(config.seed)}</p>
       <p>API: {describeService(config.api)}<br />Database: {describeService(config.database)}</p>

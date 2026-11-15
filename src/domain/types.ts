@@ -55,6 +55,22 @@ export interface TransitionRecord {
   readonly reason: TerminalReason | null;
 }
 
+export const MAX_TRAFFIC_BUCKETS = 128;
+
+export interface TrafficBucket {
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly offered: number;
+  readonly completed: number;
+  readonly rejected: number;
+}
+
+export interface TrafficTimeline {
+  readonly bucketWidthMs: number;
+  readonly endMs: number;
+  readonly buckets: readonly TrafficBucket[];
+}
+
 export interface RunResult {
   readonly engineVersion: string;
   readonly config: ScenarioConfig;
@@ -78,4 +94,5 @@ export interface RunResult {
   readonly api: ServiceResult;
   readonly database: ServiceResult;
   readonly diagnosticTransitions: readonly TransitionRecord[];
+  readonly traffic: TrafficTimeline;
 }

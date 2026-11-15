@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const ENGINE_VERSION = 'm2.0.0';
+export const ENGINE_VERSION = 'm2.1.0';
 export const MODEL_VERSION = 2;
 
 const positiveInt = (max: number) => z.number().int().min(1).max(max);

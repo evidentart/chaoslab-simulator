@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ENGINE_VERSION, scenarioSchema } from '../domain/config.js';
-import type { RunResult } from '../domain/types.js';
+import { MAX_TRAFFIC_BUCKETS, type RunResult } from '../domain/types.js';
 
 export const PROTOCOL_VERSION = 1 as const;
 export const BROWSER_LIMITS = {
@@ -28,6 +28,10 @@ const service = z.strictObject({
   utilization: nullableFinite, meanQueueLength: nullableFinite, peakActive: count, peakWaiting: count,
 });
 const stopReason = z.enum(['cancelled', 'drain_limit', 'max_processed_events', 'max_scheduled_events', 'max_pending_events', 'max_requests', 'sampling_limit']);
+const traffic = z.strictObject({
+  bucketWidthMs: count.min(1), endMs: count,
+  buckets: z.array(z.strictObject({ startMs: count, endMs: count, offered: count, completed: count, rejected: count })).max(MAX_TRAFFIC_BUCKETS),
+});
 export const resultSchema: z.ZodType<RunResult> = z.strictObject({
   engineVersion: z.literal(ENGINE_VERSION), config: browserScenarioSchema,
   status: z.enum(['complete', 'truncated', 'cancelled']), stopReason: stopReason.nullable(),
@@ -36,7 +40,23 @@ export const resultSchema: z.ZodType<RunResult> = z.strictObject({
   rejected: count, unfinished: count, completedWithinWindow: count,
   completionFraction: nullableFinite, rejectionFraction: nullableFinite, windowThroughputPerSecond: nullableFinite,
   latencyMs: summary, api: service, database: service, diagnosticTransitions: z.array(z.never()).max(0),
+  traffic,
 }).superRefine((result, context) => {
+  const timeline = result.traffic;
+  const endMs = result.status === 'complete'
+    ? Math.max(result.config.arrival.horizonMs, result.offered === 0 ? 0 : result.stopTimeMs + 1)
+    : result.stopTimeMs + 1;
+  let width = 1;
+  while (Math.ceil(endMs / width) > MAX_TRAFFIC_BUCKETS) width *= 2;
+  const totals = { offered: 0, completed: 0, rejected: 0 };
+  const invalidBuckets = timeline.buckets.some((bucket, index) => {
+    totals.offered += bucket.offered; totals.completed += bucket.completed; totals.rejected += bucket.rejected;
+    return bucket.startMs !== index * width || bucket.endMs !== Math.min((index + 1) * width, endMs);
+  });
+  if (timeline.endMs !== endMs || timeline.bucketWidthMs !== width || timeline.buckets.length !== Math.ceil(endMs / width) || invalidBuckets ||
+      totals.offered !== result.offered || totals.completed !== result.completed || totals.rejected !== result.rejected) {
+    context.addIssue({ code: 'custom', message: 'Inconsistent traffic timeline' });
+  }
   if (result.offered !== result.completed + result.rejected + result.unfinished ||
       result.processedEvents > result.scheduledEvents || result.completedWithinWindow > result.completed ||
       result.processedEvents > result.config.limits.maxProcessedEvents ||

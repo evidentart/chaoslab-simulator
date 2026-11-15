@@ -31,6 +31,7 @@ describe('worker protocol', () => {
   it('accepts fixed and stochastic scenarios and rejects malformed or unsupported messages', () => {
     expect(requestSchema.safeParse(start(fixture())).success).toBe(true);
     expect(requestSchema.safeParse(start(stochasticFixture())).success).toBe(true);
+    expect(requestSchema.safeParse({ protocolVersion: PROTOCOL_VERSION, type: 'start', runId: 1, config: fixture(), engineVersion: 'm2.0.0' }).success).toBe(false);
     expect(requestSchema.safeParse({ ...cancel(), protocolVersion: 2 }).success).toBe(false);
     expect(requestSchema.safeParse({ ...cancel(), runId: Number.MAX_SAFE_INTEGER + 1 }).success).toBe(false);
     expect(requestSchema.safeParse(start({ ...fixture(), seed: 0 })).success).toBe(false);
@@ -46,6 +47,14 @@ describe('worker protocol', () => {
     expect(responseSchema.safeParse({ ...response, result: { ...result, unfinished: 1 } }).success).toBe(false);
     expect(responseSchema.safeParse({ ...response, result: { ...result, stopReason: 'drain_limit' } }).success).toBe(false);
     expect(responseSchema.safeParse({ ...response, result: { ...result, diagnosticTransitions: [{}] } }).success).toBe(false);
+    expect(responseSchema.safeParse({ ...response, result: { ...result, traffic: { ...result.traffic, buckets: [] } } }).success).toBe(false);
+    expect(responseSchema.safeParse({ ...response, result: { ...result, traffic: { ...result.traffic, bucketWidthMs: 3 } } }).success).toBe(false);
+    expect(responseSchema.safeParse({ ...response, result: { ...result, traffic: { ...result.traffic, endMs: result.traffic.endMs + 1 } } }).success).toBe(false);
+    const buckets = result.traffic.buckets.map((b) => ({ ...b }));
+    if (!buckets[0]) throw new Error('Missing test bucket');
+    buckets[0].offered++;
+    expect(responseSchema.safeParse({ ...response, result: { ...result, traffic: { ...result.traffic, buckets } } }).success).toBe(false);
+    expect(responseSchema.safeParse({ ...response, result: { ...result, traffic: { ...result.traffic, buckets: Array(129).fill(result.traffic.buckets[0]) } } }).success).toBe(false);
   });
 });
 

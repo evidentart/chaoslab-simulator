@@ -4,6 +4,7 @@ import { EventScheduler } from './scheduler.js';
 import { NumericAccumulator, ServiceState } from './service.js';
 import { SamplingLimitError } from './prng.js';
 import { createRandomStreams, quantizedExponentialGap } from './sampling.js';
+import { TrafficAccumulator } from './traffic.js';
 
 export interface EngineOptions {
   readonly diagnosticLimit?: number;
@@ -34,6 +35,7 @@ export class SimulationEngine {
   private readonly random: ReturnType<typeof createRandomStreams>;
   private readonly live = new Map<string, RequestRecord>();
   private readonly latency = new NumericAccumulator();
+  private readonly traffic = new TrafficAccumulator();
   private readonly transitions: TransitionRecord[] = [];
   private readonly diagnosticLimit: number;
   private readonly invariantChecks: boolean;
@@ -90,6 +92,7 @@ export class SimulationEngine {
   private terminal(request: RequestRecord, state: 'completed' | 'rejected', reason: TerminalReason, atMs: number): void {
     this.transition(request, state, atMs, reason);
     if (!this.live.delete(request.id)) throw new Error('Request completed twice or was lost');
+    this.traffic.record(state, atMs);
     if (state === 'completed') {
       this.completed++;
       if (atMs < this.config.arrival.horizonMs) this.completedWithinWindow++;
@@ -148,6 +151,7 @@ export class SimulationEngine {
     const request: RequestRecord = { id: `r${this.nextRequestId++}`, createdAtMs: event.atMs, state: 'created' };
     this.live.set(request.id, request);
     this.offered++;
+    this.traffic.record('offered', event.atMs);
     this.peakLiveRequests = Math.max(this.peakLiveRequests, this.live.size);
     this.record(request, null, 'created', event.atMs);
     this.admit(this.api, request, event.atMs);
@@ -222,6 +226,9 @@ export class SimulationEngine {
       api: this.api.result(fullWindow),
       database: this.database.result(fullWindow),
       diagnosticTransitions: [...this.transitions],
+      traffic: this.traffic.snapshot(status === 'complete'
+        ? Math.max(T, this.offered === 0 ? 0 : this.scheduler.nowMs + 1)
+        : stopTimeMs + 1),
     };
   }
 
