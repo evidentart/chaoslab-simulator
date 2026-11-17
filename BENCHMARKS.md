@@ -2,6 +2,8 @@
 
 Measured on 2026-11-04 with `npm.cmd run bench:m2` in the ChaosLab repository. The command builds the existing TypeScript project and runs `dist/examples/benchmark.js`; it installs no packages. Environment: Windows x64, Node v22.21.0, Intel(R) Core(TM) i7-14700F. This is one local measurement session, not a browser performance claim.
 
+The historical measurement record does not identify the measured commit or engine version. Rerunning the harness measures the current checkout, which may differ from the historical implementation. The measurements below have not been rerun for this documentation update and do not establish current browser performance or universal safety limits.
+
 ## Method
 
 The harness runs one warmup and five timed repetitions per case in one Node process, sequentially. It measures only `runScenario(config)` with `performance.now()` and reports the median elapsed time and median `processedEvents / elapsedSeconds`. The same seed (`1`) and configuration are reused for all repetitions of a case, so stochastic offered counts are identical across those repetitions. All 30 measured runs and six warmups completed without truncation.

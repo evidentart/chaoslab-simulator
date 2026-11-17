@@ -27,7 +27,7 @@ npm.cmd run test:browser
 npm.cmd run demo
 ```
 
-On macOS or Linux, use `npm` in place of `npm.cmd`. The browser tests require installed Google Chrome and serve the existing `dist-web/` build; rebuild the frontend after source changes before running them. They do not download a browser. Run `npm run dev` to start the browser runner locally. The demo prints simulated results; neither it nor the runner provisions or accesses real infrastructure. The optional M2 benchmark command is `npm.cmd run bench:m2`; consult [BENCHMARKS.md](BENCHMARKS.md) before interpreting or changing benchmark claims.
+On macOS or Linux, use `npm` in place of `npm.cmd`. The browser tests default to installed Google Chrome and serve the existing `dist-web/` build; rebuild the frontend after source changes before running them. They do not download a browser. Edge testing requires a separate browser-channel configuration; it is not part of the default command. Run `npm run dev` to start the browser runner locally. The demo prints simulated results; neither it nor the runner provisions or accesses real infrastructure. The optional M2 benchmark command is `npm.cmd run bench:m2`; consult [BENCHMARKS.md](BENCHMARKS.md) before interpreting or changing benchmark claims.
 
 ## Engineering expectations
 

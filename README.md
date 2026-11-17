@@ -10,7 +10,7 @@
 
 </div>
 
-ChaosLab is an open-source, browser-based distributed-systems simulator for exploring how traffic, service capacity, and bounded queues affect request outcomes. Its baseline model runs locally without an account, a backend, or access to real infrastructure.
+ChaosLab is a free, open-source, browser-side distributed-systems simulator for exploring how traffic, service capacity, and bounded queues affect request outcomes. It can be hosted as static files and runs locally without required accounts, a backend, paid services, or API keys. It does not access real infrastructure.
 
 **Current status:** Run a traffic generator → API server → database model with fixed or stochastic inputs in the browser or from Node.js. Playwright covers the production browser flow in Chrome; broader accessibility review remains open. All results are **simulated**, not measurements of real systems.
 
@@ -23,7 +23,7 @@ Available today:
 - Fixed traffic and service times, plus quantized-exponential arrivals and discrete-uniform service times using seeded random streams. Version 1 fixed scenarios remain supported.
 - Validated configuration, execution budgets, drain limits, and labeled partial results for truncation or cancellation.
 - Event-derived request, latency, throughput, utilization, and queue-length summaries, with Node-based model tests and runnable examples.
-- A browser runner with fixed and stochastic presets, editable configuration, cancellation, and simulated result summaries.
+- A responsive browser workbench with fixed and stochastic presets, editable configuration, cancellation, and simulated results.
 - A results dashboard with exact request outcomes, stage utilization and queue metrics, and completed-request latency summaries. Its Request activity chart shows exact offered, completed, and rejected counts: unconnected marks show exact interval counts on a shared scale, with denser runs combining adjacent source buckets by addition. The engine retains at most 128 source buckets; both displayed intervals and original buckets remain available in the data table. Hover or tap the chart, or expand bucket inspection for keyboard access. Drain events are included; incomplete runs are labeled partial.
 
 Planned separately are scenario persistence and export, and an explicitly specified failure model. Retries, circuit breakers, load balancing, and richer topologies are exploratory; they are not implemented. See the [roadmap](ROADMAP.md).
@@ -82,9 +82,10 @@ The browser runner caps each run at 10,000 requests, 30,000 processed and schedu
 ## Roadmap
 
 - **M1–M2:** Headless engine, stochastic inputs, model validation, and local Node benchmarks implemented.
-- **M2.5:** Open-source repository foundation under implementation.
-- **M3–M4:** Browser controls and Worker integration have Node and Chrome regression coverage; broader accessibility review remains open.
-- **M5 and beyond:** Planned persistence and failure modeling, followed by separately specified extensions.
+- **M2.5:** Repository foundation and CI workflow present; public-release review, approval, and private vulnerability-reporting verification remain open.
+- **M3–M4:** Worker lifecycle, responsive browser workbench, and results dashboard implemented, with Node and Chrome regression coverage; broader accessibility review remains open.
+- **M5A:** Deterministic service failure and recovery planned; not implemented.
+- **M5B:** Scenario import/export and optional local persistence planned separately; not implemented.
 
 Milestones are subject to separate scope decisions. See [ROADMAP.md](ROADMAP.md) and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for status and acceptance criteria.
 

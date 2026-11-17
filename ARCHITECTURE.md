@@ -2,7 +2,7 @@
 
 ## Boundary and dependency rule
 
-The React/Vite frontend provides configuration controls and result summaries for the fixed baseline topology. It starts the engine through the Worker adapter and application controller. Headless Chrome checks cover native Workers at root and repository-subpath URLs; broader accessibility review remains open. The headless TypeScript build uses `dist/`; Vite builds the frontend separately into `dist-web/`.
+The React/Vite frontend provides a responsive workbench with configuration controls and a results dashboard for the fixed baseline topology. The dashboard includes Request Activity, Request Outcomes, Service Utilization, and detailed metrics. It starts the engine through the Worker adapter and application controller. Headless Chrome checks cover native Workers at root and repository-subpath URLs; broader accessibility review remains open. The headless TypeScript build uses `dist/`; Vite builds the frontend separately into `dist-web/`.
 
 ChaosLab is one static TypeScript application with explicit internal boundaries. The current source dependencies are:
 
@@ -17,17 +17,17 @@ This is a source dependency map, not a mandate for an interface at every arrow. 
 
 | Area | Responsibility | Excludes |
 | --- | --- | --- |
-| Domain | Versioned scenario config, request and component identifiers, lifecycle states, config validation, invariants | Scheduling, UI, browser APIs |
-| Simulation | Logical clock, min-heap scheduler, seeded PRNG, handlers, two service states, metric accumulator, bounded execution | React, transport, storage, wall-clock timing |
+| Domain | Versioned scenario config, request and component identifiers, lifecycle states, shared result types, config validation | Scheduling, UI, browser APIs |
+| Simulation | Logical clock, min-heap scheduler, seeded PRNG, handlers, two service states, metric accumulation, runtime invariants, bounded execution | React, transport, storage, wall-clock timing |
 | Application | Validate inputs, start/cancel a run, track its lifecycle, and hand off results | Queue mechanics and rendering |
 | Infrastructure | Worker runtime and browser adapter | Simulation decisions |
 | Presentation | React model overview, forms, controls, and result explanation | Mutating engine state or computing authoritative metrics |
 
-Validation has two parts: a versioned Zod schema at untrusted boundaries (UI input and Worker messages) and explicit runtime assertions inside the core for invariants that parsing alone cannot guarantee. The engine constructor accepts unknown input and parses it into a validated configuration; no browser environment is needed to test it. Import/export and browser storage are planned, not implemented. Any future imported data must be validated even if it came from a prior ChaosLab version.
+The feature/form layer parses text inputs and validates the draft with the browser scenario schema. The application controller revalidates run inputs and incoming Worker messages; the Worker runtime validates start messages before constructing the engine. Domain owns the versioned scenario schema and shared types, while simulation modules enforce runtime lifecycle, accounting, and resource invariants that parsing alone cannot guarantee. The engine constructor also accepts unknown input and parses it into a validated configuration; no browser environment is needed to test it. Import/export and browser storage are planned, not implemented. Any future imported data must be validated even if it came from a prior ChaosLab version.
 
 ## Run data flow
 
-1. UI edits a draft scenario. Application validates and normalizes it, including integer time units and limits. A rejected draft never reaches the engine.
+1. UI edits a draft scenario. The feature/form layer parses and validates it, including integer time units and limits; the application controller revalidates it before starting. A rejected draft never reaches the engine.
 2. Application creates a `runId`, records the normalized config including seed and model version, and starts a run with the expected engine version. The core owns all mutable request, service, scheduler, and metric state for that run.
 3. The engine processes one event at a time in `(time, sequence)` order. A handler changes request/component state, schedules follow-up events, and updates metric accumulators at the same logical time. A step returns batch information, and the engine returns aggregate results after termination.
 4. The Worker runtime runs bounded chunks and derives its progress messages from processed-event counts and the engine's logical time; progress is not separate core-engine state. It posts structured-clone-safe messages. Chunk size affects responsiveness, never event order, random draws, or final results. The UI may redraw at any cadence; rendering time never advances simulation time.
