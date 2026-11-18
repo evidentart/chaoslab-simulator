@@ -2,6 +2,12 @@ name: Feature proposal
 description: Propose a scoped ChaosLab improvement
 title: "[Feature]: "
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Documentation, usability, accessibility, and simulation proposals are welcome. Check the [roadmap](https://github.com/evidentart/chaoslab-simulator/blob/main/ROADMAP.md) for context; discussion of larger changes is encouraged but is not required.
+        Anyone may comment "I'm working on this", fork the repository, and open a pull request without approval or assignment. Comments do not reserve issues or grant exclusive ownership; the maintainer reviews and decides whether to merge. See [CONTRIBUTING.md](https://github.com/evidentart/chaoslab-simulator/blob/main/CONTRIBUTING.md).
+        Keep credentials, personal data, and sensitive vulnerability details out of public issues; follow [SECURITY.md](https://github.com/evidentart/chaoslab-simulator/blob/main/SECURITY.md) for security reports.
   - type: textarea
     id: problem
     attributes:
@@ -20,9 +26,7 @@ body:
     id: model_impact
     attributes:
       label: Simulation model or documentation impact
-      description: Note any effect on event order, randomness, metrics, budgets, reproducibility, or public documentation.
-    validations:
-      required: true
+      description: If relevant and known, note effects on event order, randomness, metrics, budgets, reproducibility, or documentation. Technical design is not required to suggest an improvement.
   - type: textarea
     id: alternatives
     attributes:

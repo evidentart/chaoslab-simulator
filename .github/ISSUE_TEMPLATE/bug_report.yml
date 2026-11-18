@@ -1,44 +1,35 @@
 name: Bug report
-description: Report a reproducible ChaosLab defect
+description: Report a bug, accessibility barrier, or unexpected simulation result
 title: "[Bug]: "
 body:
   - type: markdown
     attributes:
-      value: "Do not post credentials, personal data, or sensitive vulnerability details here. Follow SECURITY.md for security reports."
+      value: |
+        Share what you know; optional technical details can be added later. Accessibility reports are welcome even without a reproducible simulation.
+        Do not post credentials, personal data, or sensitive vulnerability details. Follow [SECURITY.md](https://github.com/evidentart/chaoslab-simulator/blob/main/SECURITY.md) for security reports.
+        Anyone may contribute without approval or assignment. An "I'm working on this" comment helps coordinate but does not reserve the issue. See [CONTRIBUTING.md](https://github.com/evidentart/chaoslab-simulator/blob/main/CONTRIBUTING.md) for the fork and pull request workflow; the maintainer decides whether to merge.
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened, and what did you expect?
+      description: Describe the actual behavior and the expected result. For accessibility reports, describe the barrier or task you could not complete.
+    validations:
+      required: true
   - type: textarea
     id: steps
     attributes:
       label: Reproduction steps
-      description: Include the smallest scenario and exact steps that reproduce the defect.
-    validations:
-      required: true
-  - type: textarea
-    id: expected
-    attributes:
-      label: Expected result
-    validations:
-      required: true
-  - type: textarea
-    id: actual
-    attributes:
-      label: Actual result
-    validations:
-      required: true
+      description: If known, list steps from opening the page or running a command. Include how often it happens; a minimal example is helpful but not required.
   - type: input
     id: version
     attributes:
-      label: Engine version or commit
-      description: A commit SHA is useful for an unreleased checkout.
-    validations:
-      required: true
+      label: Version, commit, or page URL (if known)
+      description: Share the version or commit for a local checkout, or the page URL. Remove any private URL parameters.
   - type: textarea
     id: config
     attributes:
       label: Scenario configuration and seed
-      description: Remove any private information before pasting configuration.
-      render: json
-    validations:
-      required: true
+      description: For simulation results, include the preset, changed fields, random seed, and limits if known. Plain text or JSON is fine; omit for unrelated bugs. Remove private information.
   - type: textarea
     id: output
     attributes:
@@ -48,6 +39,4 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Operating system, Node.js version, and npm version.
-    validations:
-      required: true
+      description: Browser and version, operating system, and assistive technology or zoom level when relevant. For command-line problems, include Node.js and npm versions if known.
