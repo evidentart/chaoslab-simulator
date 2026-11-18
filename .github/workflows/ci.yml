@@ -10,10 +10,36 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    name: Verify
+  checks:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Dependency Install
+            command: npm ls --all
+          - name: TypeScript
+            command: npm run typecheck
+          - name: Unit Tests
+            command: npm test
+          - name: Simulation Invariants
+            command: node node_modules/vitest/vitest.mjs run --environment node tests/engine.test.ts tests/scheduler.test.ts -t 'conservation|bounds|FIFO|equal-time|budget'
+          - name: Deterministic Replay
+            command: node node_modules/vitest/vitest.mjs run --environment node tests/engine.test.ts tests/prng.test.ts -t 'replay|repeats|identical|reference vector|derived seeds|batch sizes'
+          - name: Worker Tests
+            command: node node_modules/vitest/vitest.mjs run --environment node tests/worker-runtime.test.ts tests/worker-client.test.ts tests/simulation-run.test.ts
+          - name: Frontend Build
+            command: npm run build && npm run build:frontend
+          - name: Chrome E2E
+            command: npm run build:frontend && npm run test:browser
+            browser: chrome
+          - name: Edge E2E
+            command: npm run build:frontend && npm run test:browser
+            browser: msedge
+          - name: Dependency Security Audit
+            command: npm audit --audit-level=high
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,13 +51,7 @@ jobs:
           node-version: '22'
       - name: Install locked dependencies
         run: npm ci
-      - name: Typecheck
-        run: npm run typecheck
-      - name: Test
-        run: npm test
-      - name: Build
-        run: npm run build
-      - name: Build frontend
-        run: npm run build:frontend
-      - name: Browser tests
-        run: npm run test:browser
+      - name: Run check
+        env:
+          CI_BROWSER_CHANNEL: ${{ matrix.browser }}
+        run: ${{ matrix.command }}

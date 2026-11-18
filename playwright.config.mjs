@@ -9,7 +9,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4178',
     browserName: 'chromium',
-    channel: 'chrome',
+    channel: process.env.CI_BROWSER_CHANNEL || 'chrome',
     headless: true,
     trace: { mode: 'retain-on-failure', screenshots: false },
   },
