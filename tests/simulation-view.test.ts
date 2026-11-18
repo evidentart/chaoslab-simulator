@@ -15,7 +15,7 @@ describe('simulation presentation', () => {
     expect(html).toContain('role="status"');
   });
 
-  it('associates select controls with their visible help text', () => {
+  it('associates select controls with their field guidance', () => {
     const html = renderToStaticMarkup(createElement(SimulationPanel));
     for (const [control, hint] of [
       ['simulation-preset', 'simulation-preset-hint'],
@@ -46,6 +46,7 @@ describe('simulation presentation', () => {
     expect(result.status).toBe('truncated');
     const html = renderToStaticMarkup(createElement(SimulationResults, { result }));
     expect(html).toContain('partial run');
+    expect(html).toContain('data-status="truncated"');
     expect(html).toContain('Processed event limit reached');
     expect(html).toContain('Seed 42');
     expect(html).toContain('Not available');
@@ -62,6 +63,19 @@ describe('simulation presentation', () => {
     expect(html).toContain('aria-valuetext="[0, 1) ms: Offered 1, Completed 0, Rejected 0. Within arrival window"');
     expect(html).toContain('<th scope="row">[5, 6)</th><td>0</td><td>1</td><td>0</td>');
     expect(html).toContain('Exact traffic counts by half-open logical-time interval');
+    expect(html).toContain('Show series');
+    expect(html).toContain('REQUESTS / INTERVAL');
+    expect(html).toContain('SIMULATED TIME (MS)');
+    expect(html).toContain('activity-bars');
+  });
+
+  it('renders dense activity as steps without changing engine results', () => {
+    const result = runScenario(fixture({ arrival: { horizonMs: 100, gapMs: 1 } }));
+    const before = structuredClone(result);
+    const html = renderToStaticMarkup(createElement(SimulationResults, { result }));
+    expect(html).toContain('activity-trace');
+    expect(html).toContain('Coverage [0,');
+    expect(result).toEqual(before);
   });
 
   it('shows a real cancelled partial result and unavailable window metrics', () => {
@@ -70,6 +84,7 @@ describe('simulation presentation', () => {
     const result = engine.result();
     const html = renderToStaticMarkup(createElement(SimulationResults, { result }));
     expect(result.status).toBe('cancelled');
+    expect(html).toContain('data-status="cancelled"');
     expect(html).toContain('Cancelled by visitor');
     expect(html).toContain('partial run');
     expect(html).toMatch(/Window throughput<\/dt><dd>Not available<\/dd>/);

@@ -1,6 +1,14 @@
 # Browser accessibility review
 
+The redesigned Request Activity chart retains a native interval selector and exact data table inside the **Traffic inspection** disclosure. Input hints can be revealed with **Show field guidance**. The owner reports approving the latest dashboard in manual visual review; earlier desktop/mobile captures were also inspected during implementation. This does not establish native zoom, Windows Narrator, rendered contrast, or forced-colors usability, which still require documented manual review.
+
 Automated browser tests cover selected keyboard interactions, validation, Worker execution, cancellation, responsive widths, and 200% CSS zoom. They do not verify native browser zoom or screen-reader speech, and they do not establish WCAG conformance.
+
+## Automated audit record — 2026-11-18
+
+After cleanup, 23/23 cases passed in installed Chrome 158.0.8127.36 and 23/23 in Edge 157.0.4341.60, with clean process exits outside the sandbox. Tests cover layout at 320, 375, 390, 768, 1280, 1440, and 1920 CSS pixels, configuration collapse/reopening, field guidance, keyboard interval selection, cancellation focus, and separate completed/partial badge colors. Computed-style comparisons also exercised expanded inspection, tables, focus, forced colors, and CSS zoom while removing obsolete styling. These are automated checks, not observed screen-reader speech or a manual forced-colors review.
+
+## Historical evidence
 
 Historical local validation passed typecheck, 95 Node tests, both builds, and 15 Chrome Playwright tests. The owner reports successful native browser zoom checks at 100%, 200%, and 400%; the environment, scenarios, and observations remain undocumented. Windows Narrator and broader screen-reader verification remain incomplete. Record the environment, scenarios, and actual observations for manual checks.
 

@@ -6,7 +6,7 @@
 
 Collect offered arrivals and terminal completions/rejections at their existing engine sites. Keep at most 128 aligned buckets, starting at 1 ms and doubling their width when necessary. Merge adjacent counts by addition. Extend coverage through the arrival horizon on complete runs and include the last observed integer timestamp using an exclusive end. Label partial runs and their possibly incomplete final timestamp explicitly.
 
-Add the summary to the final result only, validate it at the Worker boundary, and use engine version `m2.1.0` for the extended result shape. Preserve configuration and protocol-envelope versions and all existing simulation decisions. Use an SVG interval-count chart, a keyboard selector, and a native exact-data table without a new chart dependency. The current presentation uses unconnected midpoint-anchored marks on a shared scale.
+Add the summary to the final result only, validate it at the Worker boundary, and use engine version `m2.1.0` for the extended result shape. Preserve configuration and protocol-envelope versions and all existing simulation decisions. Use an SVG interval-count chart, a keyboard selector, and a native exact-data table without a new chart dependency. The current presentation uses grouped bars for sparse runs and step traces for dense runs, using all source buckets on a shared scale. Steps represent interval counts rather than event timestamps or rates.
 
 ## Alternatives and consequences
 

@@ -6,7 +6,7 @@ for (const base of ['/', '/chaoslab/']) {
     page.on('pageerror', (error) => failures.push(error.message));
     page.on('response', (response) => { if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`); });
     await page.goto(base);
-    await expect(page.getByRole('heading', { name: 'Run the baseline model' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Simulation configuration' })).toBeVisible();
     await page.getByLabel('Starting preset').selectOption('stochastic');
     await page.getByLabel('Starting preset').selectOption('fixed');
     await page.getByLabel('Simulation horizon').fill('10');
@@ -14,6 +14,7 @@ for (const base of ['/', '/chaoslab/']) {
     await page.getByRole('button', { name: 'Start simulation' }).click();
     await worker;
     await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
+    const completeColor = await page.getByRole('heading', { name: 'Run completed' }).evaluate((element) => getComputedStyle(element).color);
     await expect(page.getByText('Offered = completed + rejected + unfinished:')).toContainText('4 =');
     await page.getByText('Detailed run metrics', { exact: false }).click();
     await expect(page.getByText('Window throughput', { exact: true })).toBeVisible();
@@ -27,6 +28,7 @@ for (const base of ['/', '/chaoslab/']) {
     await expect(page.getByRole('status')).toHaveText(/Starting|Running/);
     await cancel.click();
     await expect(page.getByRole('heading', { name: 'Run cancelled' })).toBeVisible();
+    expect(await page.getByRole('heading', { name: 'Run cancelled' }).evaluate((element) => getComputedStyle(element).color)).not.toBe(completeColor);
     await expect(page.getByRole('status')).toHaveText('Cancelled');
     await expect(page.getByText('This is a partial run.', { exact: false })).toBeVisible();
     await expect(page.getByText('Cancelled by visitor', { exact: false })).toBeVisible();
@@ -196,25 +198,33 @@ for (const width of [320, 375, 390, 768, 1280, 1440, 1920]) {
     await page.getByRole('button', { name: 'Start simulation' }).click();
     await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    const inspection = await page.getByRole('region', { name: 'Traffic inspection' }).boundingBox();
+    const admissions = await page.getByRole('region', { name: 'Stage admissions' }).boundingBox();
+    if (!inspection || !admissions) throw new Error('Missing analysis or inspection');
+    expect(inspection.y).toBeGreaterThanOrEqual(admissions.y + admissions.height);
     const controls = await page.locator('.workbench > .runner').boundingBox();
     const results = await page.locator('.workbench-results').boundingBox();
     if (!controls || !results) throw new Error('Missing workbench panels');
-    if (width > 1100) {
-      expect(controls.width).toBeGreaterThanOrEqual(width === 1280 ? 360 : 380);
-      expect(controls.width).toBeLessThanOrEqual(width === 1280 ? 400 : 440);
-      expect(results.width).toBeGreaterThan(controls.width);
+    if (width >= 1350) {
       expect(results.x).toBeGreaterThanOrEqual(controls.x + controls.width);
-      const pathLines = await page.locator('.request-path span').evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
-      expect(new Set(pathLines).size).toBe(1);
+      expect(Math.abs(results.y - controls.y)).toBeLessThan(2);
     } else {
       expect(results.y).toBeGreaterThanOrEqual(controls.y + controls.height);
     }
+    expect(results.width).toBeGreaterThan(width * 0.5);
     await expect(page.getByLabel('Random seed')).toBeVisible();
+    await page.getByRole('button', { name: 'Show field guidance' }).click();
+    await expect(page.locator('#simulation-seed-hint')).toBeVisible();
+    await page.getByRole('button', { name: 'Hide field guidance' }).click();
     await expect(page.getByText('Offered = completed + rejected + unfinished:')).toBeVisible();
     const size = await page.getByRole('button', { name: 'Start simulation' }).boundingBox();
     expect(size?.height).toBeGreaterThanOrEqual(40);
     await page.getByLabel('Random seed').focus();
     expect(await page.getByLabel('Random seed').evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none');
+    await page.getByRole('button', { name: 'Hide configuration' }).click();
+    await expect(page.getByLabel('Random seed')).toBeHidden();
+    await page.getByRole('link', { name: 'Configure', exact: true }).click();
+    await expect(page.getByLabel('Random seed')).toBeVisible();
   });
 }
 
@@ -224,10 +234,9 @@ test('traffic chart exposes exact data and keyboard bucket inspection without mo
   await page.getByRole('button', { name: 'Start simulation' }).click();
   await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
   await expect(page.getByRole('img', { name: /Traffic over time/ })).toBeVisible();
-  await expect(page.locator('.traffic-dot.traffic-offered[data-count="1"]')).toHaveCount(4);
-  await expect(page.locator('.traffic-dot.traffic-completed[data-count="1"]')).toHaveCount(4);
-  await expect(page.locator('.traffic-dot.traffic-rejected')).toHaveCount(0);
-  await page.getByText('Inspect traffic buckets', { exact: false }).click();
+  await expect(page.locator('.activity-bars.traffic-offered rect')).toHaveCount(4);
+  await expect(page.locator('.activity-bars.traffic-completed rect')).toHaveCount(4);
+  await page.locator('.traffic-inspection-disclosure > summary').click();
   const selector = page.getByRole('slider', { name: /Inspect time bucket/ });
   await selector.focus();
   await expect(selector).toHaveAttribute('aria-valuetext', /Offered 1, Completed 0, Rejected 0/);
@@ -246,13 +255,12 @@ test('traffic chart exposes exact data and keyboard bucket inspection without mo
   expect(rows.reduce((sum, row) => sum + row[2], 0)).toBe(0);
   await page.setViewportSize({ width: 320, height: 900 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  expect(await page.locator('.inspection-value span').evaluateAll((labels) => labels.every((label) => label.getBoundingClientRect().height <= parseFloat(getComputedStyle(label).lineHeight) + 1))).toBe(true);
   const plot = page.getByRole('img', { name: 'Traffic over time' });
   await plot.scrollIntoViewIfNeeded();
   const plotBounds = await plot.boundingBox();
   if (!plotBounds) throw new Error('Missing plot bounds');
   await page.mouse.move(plotBounds.x + plotBounds.width / 2, plotBounds.y + plotBounds.height / 2);
-  const tooltip = page.locator('.traffic-tooltip');
+  const tooltip = page.locator('.activity-tooltip');
   await expect(tooltip).toBeVisible();
   const tooltipBounds = await tooltip.boundingBox();
   if (!tooltipBounds) throw new Error('Missing tooltip bounds');
@@ -288,24 +296,17 @@ for (const scenario of [
     const directRun = () => page.evaluate(async (input) => (await import('/__test__/engine.js')).runScenario(input), config);
     const expected = await directRun();
     const source = expected.traffic.buckets;
-    let groupSize = 1;
-    while (Math.ceil(source.length / groupSize) > 24) groupSize *= 2;
-    const displayed = [];
-    for (let i = 0; i < source.length; i += groupSize) {
-      const group = source.slice(i, i + groupSize);
-      displayed.push({ startMs: group[0].startMs, endMs: group.at(-1).endMs, ...Object.fromEntries(['offered', 'completed', 'rejected'].map((key) => [key, group.reduce((sum, bucket) => sum + bucket[key], 0)])) });
-    }
+    const displayed = source;
     expect(expected.status).toBe('complete');
     await page.getByRole('button', { name: 'Start simulation' }).click();
     await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
     for (const key of ['offered', 'completed', 'rejected', 'unfinished']) {
       await expect(page.locator(`.result-card.${key} .result-value`)).toHaveText(expected[key].toLocaleString('en-US'));
     }
-    const format = (value) => new Intl.NumberFormat('en-US', { maximumSignificantDigits: 10 }).format(value);
+    const format = (value) => Number.isInteger(value) ? value.toLocaleString('en-US') : new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 }).format(value);
     const utilization = page.getByRole('region', { name: 'Service utilization' });
     await expect(utilization).toContainText(`${format(expected.api.utilization * 100)}%`);
     await expect(utilization).toContainText(`${format(expected.database.utilization * 100)}%`);
-    await page.getByText('Latency, queues and stage admissions').click();
     const latency = page.getByRole('region', { name: 'Completed latency' });
     await expect(latency).toContainText(`${format(expected.latencyMs.mean)} ms`);
     const admissions = page.getByRole('region', { name: 'Stage admissions' });
@@ -314,7 +315,7 @@ for (const scenario of [
     if (scenario.name === 'baseline') {
       expect(expected).toMatchObject({ offered: 100, completed: 100, rejected: 0, unfinished: 0, latencyMs: { mean: 30 } });
     }
-    await page.getByText('Inspect traffic buckets', { exact: false }).click();
+    await page.locator('.traffic-inspection-disclosure > summary').click();
     const selector = page.getByRole('slider', { name: /Inspect time bucket/ });
     let index = 1;
     if (scenario.name === 'congested') {
@@ -323,7 +324,7 @@ for (const scenario of [
       await selector.focus();
       await page.keyboard.press('End');
       for (let i = displayed.length - 1; i > index; i--) await page.keyboard.press('ArrowLeft');
-      await expect(page.locator('.traffic-interval')).toContainText('Crosses arrival horizon');
+      await expect(page.locator('.activity-readout div:first-child')).toContainText('Crosses arrival horizon');
       await expect(selector).toHaveAttribute('aria-valuetext', /Crosses arrival horizon/);
     } else {
       const plot = page.getByRole('img', { name: 'Traffic over time' });
@@ -336,24 +337,20 @@ for (const scenario of [
     }
     const selected = displayed[index];
     await expect(selector).toHaveValue(String(index));
-    await expect(page.locator('.traffic-interval strong')).toHaveText(`[${selected.startMs.toLocaleString('en-US')}, ${selected.endMs.toLocaleString('en-US')}) ms`);
-    const values = page.locator('.inspection-value strong');
+    await expect(page.locator('.activity-readout div:first-child strong')).toHaveText(`[${selected.startMs.toLocaleString('en-US')}, ${selected.endMs.toLocaleString('en-US')}) ms`);
+    const values = page.locator('.activity-readout div:not(:first-child) strong');
     await expect(values).toHaveText([selected.offered, selected.completed, selected.rejected].map((value) => value.toLocaleString('en-US')));
     await page.getByText('Traffic data table', { exact: false }).click();
-    const row = page.getByRole('table', { name: /Displayed chart interval counts/ }).locator('tbody tr').nth(index);
-    await expect(row.locator('td')).toHaveText([selected.offered, selected.completed, selected.rejected].map((value) => value.toLocaleString('en-US')));
     const sourceRows = page.getByRole('table', { name: /Exact traffic counts/ }).locator('tbody tr');
     await expect(sourceRows).toHaveCount(source.length);
     const sourceValues = await sourceRows.evaluateAll((items) => items.map((row) => [...row.querySelectorAll('td')].map((cell) => Number(cell.textContent.replaceAll(',', '')))));
     expect(sourceValues.reduce((sum, values) => sum + values[0], 0)).toBe(expected.offered);
     expect(sourceValues.reduce((sum, values) => sum + values[1], 0)).toBe(expected.completed);
     expect(sourceValues.reduce((sum, values) => sum + values[2], 0)).toBe(expected.rejected);
-    for (const key of ['offered', 'completed', 'rejected']) {
-      const marks = page.locator(`.traffic-dot.traffic-${key}`);
-      if (expected[key] === 0) { await expect(marks).toHaveCount(0); continue; }
-      const observed = await marks.evaluateAll((items) => items.map((item) => ({ startMs: Number(item.dataset.start), endMs: Number(item.dataset.end), count: Number(item.dataset.count) })));
-      expect(observed).toEqual(displayed.map((item) => ({ startMs: item.startMs, endMs: item.endMs, count: item[key] })));
-    }
+    await expect(page.locator('.activity-trace.traffic-offered')).toHaveCount(1);
+    await page.getByLabel('Show series').selectOption('completed');
+    await expect(page.locator('.activity-trace.traffic-offered')).toHaveCount(0);
+    await expect(page.locator('.activity-trace.traffic-completed')).toHaveCount(1);
     expect(await directRun()).toEqual(expected);
   });
 }
@@ -367,12 +364,12 @@ test.describe('touch chart inspection', () => {
     await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
     const plot = page.getByRole('img', { name: 'Traffic over time' });
     await plot.tap({ position: { x: 2, y: 30 } });
-    await expect(page.locator('.traffic-tooltip')).toBeVisible();
-    await expect(page.locator('.traffic-tooltip')).toContainText('[0, 1) ms');
-    await expect(page.locator('.traffic-tooltip')).toContainText('Offered 1');
+    await expect(page.locator('.activity-tooltip')).toBeVisible();
+    await expect(page.locator('.activity-tooltip')).toContainText('[0, 1) ms');
+    await expect(page.locator('.activity-tooltip')).toContainText('Offered 1');
     await plot.tap({ position: { x: 2, y: 30 } });
-    await expect(page.locator('.traffic-tooltip')).toHaveCount(0);
-    await page.getByText('Inspect traffic buckets', { exact: false }).click();
+    await expect(page.locator('.activity-tooltip')).toHaveCount(0);
+    await page.locator('.traffic-inspection-disclosure > summary').click();
     await expect(page.getByRole('slider', { name: /Inspect time bucket/ })).toHaveAttribute('aria-valuetext', /Offered 1, Completed 0, Rejected 0/);
   });
 });

@@ -26,15 +26,6 @@ function App() {
 
       <main id="main">
         <div className="page" id="top">
-          <div className="page-heading">
-            <div>
-              <p className="eyebrow"><span aria-hidden="true">●</span> DISTRIBUTED SYSTEMS <span className="slash">/</span> SIMULATED</p>
-              <h1>Understand how systems <span>behave under load.</span></h1>
-              <p className="intro">Experiment with simulated traffic, service capacity, and queues in your browser. Explore how requests move from arrival to outcome.</p>
-            </div>
-            <a className="hero-action" href="#simulation">Configure a simulation <span aria-hidden="true">↗</span></a>
-          </div>
-
           <div className="content-grid">
             <div className="primary-column">
               <SimulationPanel />

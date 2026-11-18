@@ -1,3 +1,4 @@
+import { DashboardIcon } from '../../components/DashboardIcon.js';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { RunState, RunStatus, SimulationRunController } from '../../application/simulation-run.js';
 import { BROWSER_LIMITS } from '../../application/worker-protocol.js';
@@ -51,6 +52,8 @@ function ServiceFields({ service, draft, errors, onChange, onKindChange }: {
 }
 
 export function SimulationPanel() {
+  const [configurationOpen, setConfigurationOpen] = useState(true);
+  const [guidanceOpen, setGuidanceOpen] = useState(false);
   const [preset, setPreset] = useState<Preset>('fixed');
   const [draft, setDraft] = useState<Draft>(() => presetDraft('fixed'));
   const [errors, setErrors] = useState<readonly FormError[]>([]);
@@ -99,9 +102,13 @@ export function SimulationPanel() {
   };
   const reset = () => { controllerRef.current?.reset(); setDraft(presetDraft(preset)); setErrors([]); };
 
-  return <section className="workbench" id="simulation" aria-labelledby="runner-title">
-    <div className="panel runner">
-    <div className="panel-heading"><div><p className="section-label">02 <span>/</span> WORKBENCH</p><h2 id="runner-title">Run the baseline model</h2></div><span className="tag"><span className="tag-dot" aria-hidden="true" /> BROWSER-SIDE</span></div>
+  return <section className={`workbench${configurationOpen ? '' : ' configuration-collapsed'}`} id="simulation" aria-labelledby="runner-title">
+    <nav className="dashboard-nav" aria-label="Simulation navigation"><a href="#simulation" title="Configuration" onClick={() => setConfigurationOpen(true)}><span aria-hidden="true">⚙</span><span>Configure</span></a><a href="#results-area" title="Results"><span aria-hidden="true">▥</span><span>Results</span></a><a href="#architecture-title"><DashboardIcon name="route" /><span>Model</span></a><a href="#concepts-title"><DashboardIcon name="notes" /><span>Notes</span></a></nav>
+    <div className={`panel runner${guidanceOpen ? ' show-guidance' : ''}`}>
+    <button type="button" className="configuration-toggle" aria-expanded={configurationOpen} aria-controls="configuration-content" onClick={() => setConfigurationOpen(!configurationOpen)}>{configurationOpen ? 'Hide configuration' : 'Show configuration'}</button>
+    <div id="configuration-content" hidden={!configurationOpen}>
+    <button className="guidance-toggle" type="button" aria-pressed={guidanceOpen} onClick={() => setGuidanceOpen(!guidanceOpen)}>{guidanceOpen ? 'Hide field guidance' : 'Show field guidance'}</button>
+    <div className="panel-heading"><div><p className="section-label">02 <span>/</span> WORKBENCH</p><h2 id="runner-title">Simulation configuration</h2></div><span className="tag"><span className="tag-dot" aria-hidden="true" /> BROWSER-SIDE</span></div>
     <p className="panel-intro">Set up your workload and service capacity. Every run is simulated locally, with a reproducible seed.</p>
     <div className="request-path" aria-label="Request path: traffic generator, API server, database"><span>Traffic</span><span aria-hidden="true">→</span><span>API server</span><span aria-hidden="true">→</span><span>Database</span></div>
     <form onSubmit={start} noValidate>
@@ -127,8 +134,8 @@ export function SimulationPanel() {
       {run?.error && <p className="run-error" role="alert">{run.error.message}</p>}
     </div>
     <p className="runner-note">Same configuration and seed reproduce results within the same engine build and JavaScript environment. Fixed inputs do not use random draws. Stochastic replay may differ between runtimes.</p>
-    </div>
-    <div className="workbench-results">
+    </div></div>
+    <div className="workbench-results" id="results-area"><header className="simulation-heading"><div><h1>Simulation Analytics</h1><p>Event-derived results from your browser-side simulation.</p></div></header>
       {run?.result ? <SimulationResults result={run.result} draftChanged={draftChanged} /> : <section className="results-empty panel" aria-labelledby="empty-results-title"><p className="section-label">SIMULATED RESULTS</p><h2 id="empty-results-title">Your analysis starts here</h2><p>{active ? 'Simulation in progress. Results will appear when the run ends.' : run?.error ? 'The run could not produce results. Check the message and try again.' : 'Configure your workload and run the simulation to explore request activity and service pressure.'}</p><div className="empty-path" aria-hidden="true">◌ <span>→</span> ◇ <span>→</span> ◌</div><p>Results describe the simulated model, not real infrastructure.</p></section>}
     </div>
   </section>;

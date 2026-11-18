@@ -2,7 +2,7 @@
 
 ## Boundary and dependency rule
 
-The React/Vite frontend provides a responsive workbench with configuration controls and a results dashboard for the fixed baseline topology. The dashboard includes Request Activity, Request Outcomes, Service Utilization, and detailed metrics. It starts the engine through the Worker adapter and application controller. Headless Chrome checks cover native Workers at root and repository-subpath URLs; broader accessibility review remains open. The headless TypeScript build uses `dist/`; Vite builds the frontend separately into `dist-web/`.
+The React/Vite frontend provides a responsive workbench with collapsible configuration controls and a results dashboard for the fixed baseline topology. The dashboard includes Request Activity, Request Outcomes, Service Utilization, latency, queues, and stage admissions. Traffic inspection follows the analytical cards in a native disclosure; chart and inspector share presentation state without modifying engine output. The frontend starts the engine through the Worker adapter and application controller. Headless browser checks cover native Workers at root and repository-subpath URLs; broader accessibility review remains open. The headless TypeScript build uses `dist/`; Vite builds the frontend separately into `dist-web/`.
 
 ChaosLab is one static TypeScript application with explicit internal boundaries. The current source dependencies are:
 
@@ -50,7 +50,7 @@ Use one dedicated Worker for a run. Messages are discriminated unions with `prot
 
 Progress is advisory and throttled; it is not a full event log. Results contain aggregate counts, bounded numeric summaries, config and seed, status (`complete`, `truncated`, or `cancelled`), stop time, and a stop reason where applicable. Message schemas validate both sides of the boundary. Stale `runId` messages are ignored. The Worker processes chunks and yields to its event loop between chunks so `cancel` can be received; checking a flag in a single blocking loop is insufficient. Cancellation is cooperative between events and produces a clearly partial result. If a Worker fails or is terminated, application reports an error rather than treating absent output as a completed simulation.
 
-The engine also collects a bounded `traffic` result: at most 128 aligned time buckets for offered, completed, and terminally rejected requests. Adjacent intervals merge by exact addition as logical time grows. Domain types own the summary contract and bound; the simulation collector has no browser or React dependencies. Worker validation checks interval boundaries, resolution, output size, and agreement with aggregate counts. The UI renders a dependency-free interval-count chart with unconnected marks, keyboard bucket inspection, and a native data table; no chart state feeds back into execution. See SIMULATION_MODELS.md and ADR 0005. Engine version `m2.1.0` identifies the extended result shape; the Worker envelope remains protocol version 1 and still requires matching engine versions.
+The engine also collects a bounded `traffic` result: at most 128 aligned time buckets for offered, completed, and terminally rejected requests. Adjacent intervals merge by exact addition as logical time grows. Domain types own the summary contract and bound; the simulation collector has no browser or React dependencies. Worker validation checks interval boundaries, resolution, output size, and agreement with aggregate counts. The UI renders a dependency-free interval-count chart with grouped bars or step traces, keyboard bucket inspection, and a native data table; no chart state feeds back into execution. See SIMULATION_MODELS.md and ADR 0005. Engine version `m2.1.0` identifies the extended result shape; the Worker envelope remains protocol version 1 and still requires matching engine versions.
 
 The Worker revalidates `start` even when the main thread already validated it. It processes 256 events per task and sends progress at most every 100 ms; neither wall-clock timing nor message cadence affects the simulation. A run emits at most one terminal `finished` or `error` message; `progress` counts and logical time are monotonic for that run. `cancel` is idempotent and has no effect on a different or already terminal `runId`. The main thread owns lifecycle state (`idle`, `starting`, `running`, `cancelling`, terminal) and never infers completion from silence.
 
@@ -73,6 +73,7 @@ src/
   application/     run orchestration and commands
   infrastructure/  Worker runtime and adapter
   features/        simulation form and result presentation
+  components/      shared presentation icons
   app/             React entry point and styles
 tests/             core fixtures and Node-based integration tests
 docs/adr/          accepted design decisions

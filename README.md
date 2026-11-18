@@ -24,7 +24,7 @@ Available today:
 - Validated configuration, execution budgets, drain limits, and labeled partial results for truncation or cancellation.
 - Event-derived request, latency, throughput, utilization, and queue-length summaries, with Node-based model tests and runnable examples.
 - A responsive browser workbench with fixed and stochastic presets, editable configuration, cancellation, and simulated results.
-- A results dashboard with exact request outcomes, stage utilization and queue metrics, and completed-request latency summaries. Its Request activity chart shows exact offered, completed, and rejected counts: unconnected marks show exact interval counts on a shared scale, with denser runs combining adjacent source buckets by addition. The engine retains at most 128 source buckets; both displayed intervals and original buckets remain available in the data table. Hover or tap the chart, or expand bucket inspection for keyboard access. Drain events are included; incomplete runs are labeled partial.
+- A results dashboard with exact request outcomes, stage utilization and queue metrics, and completed-request latency summaries. Its Request activity chart shows exact offered, completed, and rejected counts: grouped bars or step traces show exact interval counts on a shared scale. The engine retains at most 128 source buckets, all available in the chart and data table. Hover or tap the chart, or use the keyboard interval selector. Drain events are included; incomplete runs are labeled partial.
 
 Planned separately are scenario persistence and export, and an explicitly specified failure model. Retries, circuit breakers, load balancing, and richer topologies are exploratory; they are not implemented. See the [roadmap](ROADMAP.md).
 
@@ -45,7 +45,7 @@ To view the browser runner locally:
 npm run dev
 ```
 
-Open the local address printed by Vite, choose a preset, and select **Start simulation**. Enter integer fields using whole-number digits. Configuration and results remain in the page's memory. The production build uses `npm run build:frontend`; building or running locally does not deploy the site.
+Open the local address printed by Vite, choose a preset, and select **Start simulation**. Enter integer fields using whole-number digits. **Show field guidance** reveals input hints; configuration can be collapsed and reopened. Expand **Traffic inspection** below the analysis cards for the keyboard interval selector, chart explanation, and exact-data table. Configuration and results remain in the page's memory. The production build uses `npm run build:frontend`; building or running locally does not deploy the site.
 
 Run the project checks with:
 
