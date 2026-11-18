@@ -2,7 +2,7 @@
 
 Automated browser tests cover selected keyboard interactions, validation, Worker execution, cancellation, responsive widths, and 200% CSS zoom. They do not verify native browser zoom or screen-reader speech, and they do not establish WCAG conformance.
 
-Local validation of the exported snapshot passed typecheck, 95 Node tests, both builds, and 15 Chrome Playwright tests. The owner reports successful native browser zoom checks at 100%, 200%, and 400%; the environment, scenarios, and observations remain undocumented. Windows Narrator and broader screen-reader verification remain incomplete. Record the environment, scenarios, and actual observations for manual checks.
+Historical local validation passed typecheck, 95 Node tests, both builds, and 15 Chrome Playwright tests. The owner reports successful native browser zoom checks at 100%, 200%, and 400%; the environment, scenarios, and observations remain undocumented. Windows Narrator and broader screen-reader verification remain incomplete. Record the environment, scenarios, and actual observations for manual checks.
 
 ## Verification record — 2026-11-14
 
@@ -18,7 +18,7 @@ On Windows build 26300.9974 with Node 22.21.0, the existing Playwright suite pas
 | Narrow viewport, enlarged text, and reflow inspection | Blocked | Blocked |
 | Rendered contrast, focus visibility, and forced colors | Blocked | Blocked |
 
-All manual scenarios were blocked because this session had no interactive desktop or audio observation. The installed browsers and Narrator were not manually operated; operating-system scaling and interactive viewport were not observed. No Narrator speech, visual pass/fail, or accessibility conformance is inferred from the automated runs. The earlier owner-reported zoom checks above are separate from this blocked manual matrix.
+These manual scenarios were not performed; operating-system scaling and interactive viewport were not recorded. No Narrator speech, visual pass/fail, or accessibility conformance is inferred from the automated runs. The earlier owner-reported zoom checks above are separate from this blocked manual matrix.
 
 ## Preparation
 

@@ -81,20 +81,14 @@ The browser runner caps each run at 10,000 requests, 30,000 processed and schedu
 
 ## Roadmap
 
-- **M1–M2:** Headless engine, stochastic inputs, model validation, and local Node benchmarks implemented.
-- **M2.5:** Repository foundation and CI workflow present; public-release review, approval, and private vulnerability-reporting verification remain open.
-- **M3–M4:** Worker lifecycle, responsive browser workbench, and results dashboard implemented, with Node and Chrome regression coverage; broader accessibility review remains open.
-- **M5A:** Deterministic service failure and recovery planned; not implemented.
-- **M5B:** Scenario import/export and optional local persistence planned separately; not implemented.
-
-Milestones are subject to separate scope decisions. See [ROADMAP.md](ROADMAP.md) and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for status and acceptance criteria.
+The baseline engine, browser runner, and results dashboard are implemented. Broader accessibility review remains open. Service failure and recovery, scenario import/export, and optional local persistence are planned; retries, circuit breakers, and richer topologies remain exploratory. See [ROADMAP.md](ROADMAP.md).
 
 ## Documentation
 
 - [Architecture](ARCHITECTURE.md) — boundaries, data flow, and design tradeoffs.
 - [Simulation models](SIMULATION_MODELS.md) — timing, distributions, lifecycle, metrics, and limitations.
 - [Benchmarks](BENCHMARKS.md) — measured local Node results and methodology.
-- [Implementation plan](IMPLEMENTATION_PLAN.md) and [roadmap](ROADMAP.md) — milestones and project status.
+- [Implementation plan](IMPLEMENTATION_PLAN.md) and [roadmap](ROADMAP.md) — technical plans and project status.
 - [Architecture decisions](docs/adr/) — recorded decisions and alternatives.
 
 ## Contributing
