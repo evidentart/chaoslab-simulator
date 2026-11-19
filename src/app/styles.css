@@ -660,3 +660,11 @@ body { background:radial-gradient(ellipse at 65% 0,#142c50 0,transparent 60%),#0
   background: #382d24;
   border-color: #92704b;
 }
+
+/* Let navigation reflow if its labels are wider in the visitor's font. */
+@media (max-width:800px) {
+  .dashboard-nav { flex-wrap:wrap; gap:6px; }
+  .dashboard-nav a { flex:1 1 60px; min-width:0; }
+}
+.traffic-chart .activity-trace { stroke-linejoin:round; stroke-linecap:round; filter:drop-shadow(0 0 3px currentColor); }
+.traffic-chart .activity-fill { stroke:none; }

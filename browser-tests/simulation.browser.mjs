@@ -195,6 +195,7 @@ for (const width of [320, 375, 390, 768, 1280, 1440, 1920]) {
   test(`usable layout and results at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await page.getByRole('button', { name: 'Start simulation' }).click();
     await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
@@ -228,14 +229,25 @@ for (const width of [320, 375, 390, 768, 1280, 1440, 1920]) {
   });
 }
 
+test('mobile navigation fits with wider font metrics', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/');
+  await page.addStyleTag({ content: '* { font-family: Verdana, sans-serif !important; }' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  for (const link of await page.locator('.dashboard-nav a').all()) await expect(link).toBeVisible();
+});
+
 test('traffic chart exposes exact data and keyboard bucket inspection without moving focus', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Simulation horizon').fill('10');
   await page.getByRole('button', { name: 'Start simulation' }).click();
   await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
   await expect(page.getByRole('img', { name: /Traffic over time/ })).toBeVisible();
-  await expect(page.locator('.activity-bars.traffic-offered rect')).toHaveCount(4);
-  await expect(page.locator('.activity-bars.traffic-completed rect')).toHaveCount(4);
+  await expect(page.locator('.activity-trace.traffic-offered')).toHaveCount(1);
+  await expect(page.locator('.activity-trace.traffic-completed')).toHaveCount(1);
   await page.locator('.traffic-inspection-disclosure > summary').click();
   const selector = page.getByRole('slider', { name: /Inspect time bucket/ });
   await selector.focus();

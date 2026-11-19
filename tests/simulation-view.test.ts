@@ -66,7 +66,7 @@ describe('simulation presentation', () => {
     expect(html).toContain('Show series');
     expect(html).toContain('REQUESTS / INTERVAL');
     expect(html).toContain('SIMULATED TIME (MS)');
-    expect(html).toContain('activity-bars');
+    expect(html).toContain('activity-trace');
   });
 
   it('renders dense activity as steps without changing engine results', () => {
