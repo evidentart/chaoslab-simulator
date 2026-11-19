@@ -622,6 +622,11 @@ body { background:radial-gradient(ellipse at 65% 0,#142c50 0,transparent 60%),#0
 }
 @container (max-width:740px) {
  .workbench, .configuration-collapsed { grid-template-columns:minmax(0,1fr); }
+ .stages, .run-metrics { grid-template-columns:minmax(0,1fr); }
+ .stage:not(:last-child)::after { right:auto; left:50%; top:auto; bottom:-21px; transform:translateX(-50%) rotate(90deg); }
+ .concept-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .result-list div { min-width:0; }
+ .result-list dt { min-width:0; overflow-wrap:anywhere; }
  .dashboard-nav { grid-column:1; grid-row:1; flex-direction:row; position:static; padding:0; }
  .dashboard-nav a { flex:1; }
  .workbench .runner { grid-column:1; grid-row:2; }
@@ -803,6 +808,7 @@ body { background:radial-gradient(ellipse at 65% 0,#142c50 0,transparent 60%),#0
 .traffic-chart .activity-bucket-counts { display:flex; flex-wrap:wrap; gap:2px 12px; margin-top:5px; }
 .traffic-chart .activity-bucket-counts span { white-space:nowrap; }
 .traffic-chart .activity-bucket-counts b { color:#eef8ff; font-variant-numeric:tabular-nums; }
+@container (max-width:740px) { .traffic-chart .activity-bucket-summary { min-height:90px; } }
 @media (forced-colors:active) { .traffic-chart .activity-cell { fill:CanvasText; stroke:Canvas; stroke-width:1; forced-color-adjust:none; } }
 
 /* Keep the activity plot and its companion cards balanced on wide results panes. */
@@ -816,7 +822,7 @@ body { background:radial-gradient(ellipse at 65% 0,#142c50 0,transparent 60%),#0
   .runner-results .results-supporting .analytics-card-content { padding:4px 12px; gap:2px; }
   .runner-results .results-supporting .metric-bar { margin-bottom:4px; }
   .runner-results .results-supporting .outcomes-body { padding:4px 12px; }
-  .runner-results .results-supporting .donut-wrap { width:76px; height:76px; flex-basis:76px; }
+  .runner-results .results-supporting .donut-wrap { width:88px; height:88px; flex-basis:88px; }
   .runner-results .results-supporting .model-flow { padding:4px 12px; }
   .runner-results .results-supporting .model-node { padding:6px 4px; gap:3px; }
   .runner-results .results-supporting .model-node svg { width:16px; height:16px; }

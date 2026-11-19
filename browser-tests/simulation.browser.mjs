@@ -518,6 +518,20 @@ test('healthy rolling rates are flat, inspectable, and stable through resize and
   }
 });
 
+test('zoomed layout reflows with wider fallback fonts', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto('/');
+  await page.addStyleTag({ content: '* { font-family: Verdana, sans-serif !important; }' });
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
+  await page.evaluate(() => { document.body.style.zoom = '4'; });
+  const layout = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth, stages: getComputedStyle(document.querySelector('.stages')).gridTemplateColumns, metrics: getComputedStyle(document.querySelector('.run-metrics')).gridTemplateColumns }));
+  expect(layout.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.width);
+  for (const selector of ['.stages', '.run-metrics']) {
+    expect(await page.locator(selector).evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  }
+});
+
 test('Traffic surge drives real trends in the redesigned results panel', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/');
@@ -751,7 +765,8 @@ test('heatmap readout stays clear of buckets and donut labels fit inside the rin
   for (const [label, value] of Object.entries({ 'Simulation horizon': '1000', 'Arrival gap': '20', 'API duration': '5', 'Database duration': '8' })) await page.getByLabel(label, { exact: true }).fill(value);
   await page.getByRole('button', { name: 'Start simulation' }).click();
   await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
-  for (const width of [1920, 320]) {
+  for (const [font, width] of [['default', 1920], ['default', 320], ['Verdana', 1920], ['Verdana', 320]]) {
+    if (font === 'Verdana' && width === 1920) await page.addStyleTag({ content: '* { font-family: Verdana, sans-serif !important; }' });
     await page.setViewportSize({ width, height: 1080 });
     const plot = page.getByRole('img', { name: 'Traffic over time' });
     await plot.scrollIntoViewIfNeeded();
