@@ -12,7 +12,7 @@
 
 ChaosLab is a free, open-source, browser-side distributed-systems simulator for exploring how traffic, service capacity, and bounded queues affect request outcomes. It can be hosted as static files and runs locally without required accounts, a backend, paid services, or API keys. It does not access real infrastructure.
 
-**Current status:** Run a traffic generator → API server → database model with fixed or stochastic inputs in the browser or from Node.js. Playwright covers the production browser flow in Chrome; broader accessibility review remains open. All results are **simulated**, not measurements of real systems.
+**Current status:** Run a traffic generator → API server → database model with fixed, stochastic, or phased traffic in the browser or from Node.js. Playwright covers the production browser flow in Chrome and Edge; broader accessibility review remains open. All results are **simulated**, not measurements of real systems.
 
 ## Features
 
@@ -20,11 +20,11 @@ Available today:
 
 - A deterministic, integer-millisecond event scheduler with stable ordering for events at the same time.
 - A two-stage request lifecycle with service capacity, bounded FIFO queues, completion, and rejection.
-- Fixed traffic and service times, plus quantized-exponential arrivals and discrete-uniform service times using seeded random streams. Version 1 fixed scenarios remain supported.
+- Fixed traffic and service times, quantized-exponential arrivals and discrete-uniform service times using seeded random streams, and deterministic phased fixed-gap arrivals. Version 1 fixed scenarios remain supported.
 - Validated configuration, execution budgets, drain limits, and labeled partial results for truncation or cancellation.
 - Event-derived request, latency, throughput, utilization, and queue-length summaries, with Node-based model tests and runnable examples.
-- A responsive browser workbench with fixed and stochastic presets, editable configuration, cancellation, and simulated results.
-- A results dashboard with exact request outcomes, stage utilization and queue metrics, and completed-request latency summaries. Its Request activity chart shows exact offered, completed, and rejected counts: grouped bars or step traces show exact interval counts on a shared scale. The engine retains at most 128 source buckets, all available in the chart and data table. Hover or tap the chart, or use the keyboard interval selector. Drain events are included; incomplete runs are labeled partial.
+- A responsive browser workbench with Fixed workload, Stochastic workload, and Traffic surge presets, editable configuration, cancellation, and simulated results. Traffic surge varies arrivals across five phases (10 → 25 → 100 → 25 → 10 requests/s nominally) against a bounded database queue, producing real overload and recovery.
+- A results dashboard with compact KPIs, Request Activity, and supporting System Model, Service Utilization, and Request Outcomes cards. Fixed traffic defaults to Activity heatmap; stochastic and phased traffic default to Rate trend. All workloads also offer Interval counts and Pie chart, and explicit chart selection persists across runs in the page session. Heatmap intensity is relative to each series, and rates use exact counts over whole source buckets. Connections are visual guides. At most 24 rate windows are plotted; all 128 or fewer source buckets remain available through keyboard inspection and the exact table. Drain events are included; partial runs exclude their incomplete final source bucket from rates.
 
 Planned separately are scenario persistence and export, and an explicitly specified failure model. Retries, circuit breakers, load balancing, and richer topologies are exploratory; they are not implemented. See the [roadmap](ROADMAP.md).
 
@@ -45,7 +45,7 @@ To view the browser runner locally:
 npm run dev
 ```
 
-Open the local address printed by Vite, choose a preset, and select **Start simulation**. Enter integer fields using whole-number digits. **Show field guidance** reveals input hints; configuration can be collapsed and reopened. Expand **Traffic inspection** below the analysis cards for the keyboard interval selector, chart explanation, and exact-data table. Configuration and results remain in the page's memory. The production build uses `npm run build:frontend`; building or running locally does not deploy the site.
+Open the local address printed by Vite, choose a preset, and select **Start simulation**. Enter integer fields using whole-number digits. **Show field guidance** reveals input hints; configuration can be collapsed and reopened. Use **Chart type** to choose Rate trend, Interval counts, Activity heatmap, or Pie chart. The pie uses completed, rejected, and unfinished requests as mutually exclusive parts of the offered cohort. **Additional analysis** opens by default for completed runs and can be collapsed. Expand **Traffic inspection** below the analysis cards for keyboard rate-window and source-bucket selectors, the chart explanation, and the exact-data table. Configuration and results remain in the page's memory. The production build uses `npm run build:frontend`; building or running locally does not deploy the site.
 
 Run the project checks with:
 

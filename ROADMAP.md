@@ -8,6 +8,7 @@ This roadmap describes implemented and planned capabilities, not delivery dates 
 - **Stochastic inputs and model validation:** quantized-exponential arrival gaps, discrete-uniform service durations, separately seeded streams, replay and statistical tests, and recorded local Node benchmarks.
 - **Worker and application lifecycle:** versioned Worker transport, bounded execution, cancellation, validation, and recovery, with Node and native-browser parity tests.
 - **Baseline browser runner:** responsive workbench, interactive fixed and stochastic scenarios, Worker execution, cancellation, Request Activity, Request Outcomes, Service Utilization, and detailed metrics, with headless Chrome checks. Broader accessibility verification remains open.
+- **Changing workloads and results hierarchy:** deterministic phased arrivals and a Traffic surge preset, four Request Activity chart types, compact KPIs and supporting model/utilization/outcome cards, with exact counts and deeper analysis retained in disclosures. Additional analysis opens for completed runs. This adds workload changes, not service failures or reliability policies.
 
 ## Upcoming
 

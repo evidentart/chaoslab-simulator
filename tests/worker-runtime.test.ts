@@ -59,7 +59,7 @@ describe('worker protocol', () => {
 });
 
 describe('scheduled worker runtime', () => {
-  it.each([fixture(), stochasticFixture(), fixture({ arrival: { horizonMs: 0, gapMs: 1 } })])('matches the direct engine and repeats exactly', (config) => {
+  it.each([fixture(), stochasticFixture(), stochasticFixture({ arrival: { kind: 'phased', horizonMs: 100, phases: [{ startMs: 0, gapMs: 10 }, { startMs: 40, gapMs: 1 }, { startMs: 70, gapMs: 20 }] } }), fixture({ arrival: { horizonMs: 0, gapMs: 1 } })])('matches the direct engine and repeats exactly', (config) => {
     const execute = () => {
       const { scheduler, runtime, messages } = harness();
       runtime.receive(start(config));

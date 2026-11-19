@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const ENGINE_VERSION = 'm2.1.0';
+export const ENGINE_VERSION = 'm2.2.0';
 export const MODEL_VERSION = 2;
 
 const positiveInt = (max: number) => z.number().int().min(1).max(max);
@@ -51,6 +51,19 @@ const arrivalSchema = z.discriminatedUnion('kind', [
     horizonMs,
     ratePerSecond: z.number().finite().min(0.001).max(100),
   }),
+  z.strictObject({
+    kind: z.literal('phased'), horizonMs,
+    phases: z.array(z.strictObject({ startMs: horizonMs, gapMs })).min(1).max(8),
+  }).superRefine((arrival, context) => {
+    arrival.phases.forEach((phase, index) => {
+      const previous = arrival.phases[index - 1];
+      if ((index === 0 && phase.startMs !== 0) ||
+          (previous && phase.startMs <= previous.startMs) ||
+          (index > 0 && phase.startMs >= arrival.horizonMs)) {
+        context.addIssue({ code: 'custom', path: ['phases', index, 'startMs'], message: 'Phases must start at zero, increase strictly, and begin before the horizon' });
+      }
+    });
+  }),
 ]);
 
 const scenarioV2Schema = z.strictObject({
@@ -69,8 +82,15 @@ export const scenarioSchema = z.discriminatedUnion('modelVersion', [legacyScenar
     estimate = arrival.horizonMs === 0 ? 0 : Math.floor((arrival.horizonMs - 1) / config.arrival.gapMs) + 1;
   } else if (config.arrival.kind === 'fixed') {
     estimate = arrival.horizonMs === 0 ? 0 : Math.floor((arrival.horizonMs - 1) / config.arrival.gapMs) + 1;
-  } else {
+  } else if (config.arrival.kind === 'quantized_exponential') {
     estimate = arrival.horizonMs * config.arrival.ratePerSecond / 1_000;
+  } else {
+    const phased = config.arrival;
+    estimate = phased.phases.reduce((total, phase, index) => {
+      const endMs = phased.phases[index + 1]?.startMs ?? phased.horizonMs;
+      const span = Math.max(0, endMs - phase.startMs);
+      return total + (span === 0 ? 0 : Math.floor((span - 1) / phase.gapMs) + 1);
+    }, 0);
   }
   if (estimate > 100_000) {
     context.addIssue({ code: 'custom', path: ['arrival'], message: 'Arrival cohort exceeds the 100,000 request safety cap' });

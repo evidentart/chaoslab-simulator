@@ -1,6 +1,6 @@
 # Contributing to ChaosLab
 
-ChaosLab provides a headless simulation engine and a browser runner that executes the baseline traffic generator → API server → database model in a Web Worker. The runner supports fixed and stochastic inputs and displays simulated results. Check [the roadmap](ROADMAP.md) and existing GitHub issues for context. Discussion of model changes or larger features is encouraged but is not required before starting work or opening a pull request.
+ChaosLab provides a headless simulation engine and a browser runner that executes the traffic generator → API server → database model in a Web Worker. The runner supports fixed, stochastic, and phased inputs and displays simulated results. Check [the roadmap](ROADMAP.md) and existing GitHub issues for context. Discussion of model changes or larger features is encouraged but is not required before starting work or opening a pull request.
 
 ## Find work and submit a pull request
 
@@ -27,7 +27,16 @@ npm.cmd run test:browser
 npm.cmd run demo
 ```
 
-On macOS or Linux, use `npm` in place of `npm.cmd`. The browser tests default to installed Google Chrome and serve the existing `dist-web/` build; rebuild the frontend after source changes before running them. They do not download a browser. Edge testing requires a separate browser-channel configuration; it is not part of the default command. Run `npm run dev` to start the browser runner locally. The demo prints simulated results; neither it nor the runner provisions or accesses real infrastructure. The optional M2 benchmark command is `npm.cmd run bench:m2`; consult [BENCHMARKS.md](BENCHMARKS.md) before interpreting or changing benchmark claims.
+On macOS or Linux, use `npm` in place of `npm.cmd`. The browser tests default to installed Google Chrome and serve the existing `dist-web/` build; rebuild the frontend after source changes before running them. They do not download a browser. To test installed Edge in PowerShell:
+
+```powershell
+$env:CI_BROWSER_CHANNEL = 'msedge'
+try { npm.cmd run test:browser } finally {
+    Remove-Item Env:CI_BROWSER_CHANNEL -ErrorAction SilentlyContinue
+}
+```
+
+Run `npm run dev` to start the browser runner locally. The demo prints simulated results; neither it nor the runner provisions or accesses real infrastructure. The optional M2 benchmark command is `npm.cmd run bench:m2`; consult [BENCHMARKS.md](BENCHMARKS.md) before interpreting or changing benchmark claims.
 
 ## Engineering expectations
 

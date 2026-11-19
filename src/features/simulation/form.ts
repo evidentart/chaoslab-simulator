@@ -1,8 +1,8 @@
 import { BROWSER_LIMITS, browserScenarioSchema } from '../../application/worker-protocol.js';
 import type { ScenarioV2Config } from '../../domain/config.js';
 
-export type Preset = 'fixed' | 'stochastic';
-export type ArrivalKind = 'fixed' | 'quantized_exponential';
+export type Preset = 'fixed' | 'stochastic' | 'surge';
+export type ArrivalKind = 'fixed' | 'quantized_exponential' | 'phased';
 export type DurationKind = 'fixed' | 'discrete_uniform';
 export interface Draft {
   seed: string;
@@ -35,6 +35,11 @@ export const fieldLabels: Record<NumericField, string> = {
 
 /** Values correspond to examples/run.ts; fixed inputs are expressed in model version 2. */
 export function presetDraft(preset: Preset): Draft {
+  if (preset === 'surge') return {
+    seed: '1', horizonMs: '10000', arrivalKind: 'phased', gapMs: '100', ratePerSecond: '20',
+    apiCapacity: '2', apiQueueCapacity: '8', apiDurationKind: 'fixed', apiDurationMs: '8', apiMinMs: '2', apiMaxMs: '5',
+    databaseCapacity: '1', databaseQueueCapacity: '12', databaseDurationKind: 'fixed', databaseDurationMs: '25', databaseMinMs: '3', databaseMaxMs: '7',
+  };
   if (preset === 'fixed') return {
     seed: '1', horizonMs: '10', arrivalKind: 'fixed', gapMs: '3', ratePerSecond: '20',
     apiCapacity: '1', apiQueueCapacity: '1', apiDurationKind: 'fixed', apiDurationMs: '2', apiMinMs: '2', apiMaxMs: '5',
@@ -67,9 +72,15 @@ export function parseDraft(draft: Draft): FormResult {
     }
     return value;
   };
-  const arrival = draft.arrivalKind === 'fixed'
-    ? { kind: 'fixed', horizonMs: numeric('horizonMs'), gapMs: numeric('gapMs') }
-    : { kind: 'quantized_exponential', horizonMs: numeric('horizonMs'), ratePerSecond: numeric('ratePerSecond') };
+  const horizon = numeric('horizonMs');
+  if (draft.arrivalKind === 'phased' && Number.isFinite(horizon) && horizon < 5) {
+    errors.push({ field: 'horizonMs', message: 'Traffic surge needs at least 5 ms for its five phases.' });
+  }
+  const arrival = draft.arrivalKind === 'phased'
+    ? { kind: 'phased', horizonMs: horizon, phases: [100, 40, 10, 40, 100].map((gapMs, index) => ({ startMs: Math.floor(index * horizon / 5), gapMs })) }
+    : draft.arrivalKind === 'fixed'
+      ? { kind: 'fixed', horizonMs: horizon, gapMs: numeric('gapMs') }
+      : { kind: 'quantized_exponential', horizonMs: horizon, ratePerSecond: numeric('ratePerSecond') };
   const duration = (service: 'api' | 'database') => {
     if (service === 'api') return draft.apiDurationKind === 'fixed'
       ? { kind: 'fixed', durationMs: numeric('apiDurationMs') }

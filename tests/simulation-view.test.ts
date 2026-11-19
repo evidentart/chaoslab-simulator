@@ -38,6 +38,7 @@ describe('simulation presentation', () => {
     expect(html).toContain('Submitted configuration');
     expect(html).toContain('Seed 1');
     expect(html).toContain('No traffic observations: the arrival window is empty.');
+    expect(html).toContain('class="dashboard-disclosure additional-analysis" open=""');
   });
 
   it('labels real truncated results and retains submitted configuration', () => {
@@ -64,16 +65,20 @@ describe('simulation presentation', () => {
     expect(html).toContain('<th scope="row">[5, 6)</th><td>0</td><td>1</td><td>0</td>');
     expect(html).toContain('Exact traffic counts by half-open logical-time interval');
     expect(html).toContain('Show series');
-    expect(html).toContain('REQUESTS / INTERVAL');
+    expect(html).toContain('SOURCE BUCKET ACTIVITY');
+    expect(html).toContain('Chart type');
+    expect(html).toContain('Activity heatmap');
     expect(html).toContain('SIMULATED TIME (MS)');
-    expect(html).toContain('activity-trace');
+    expect(html).not.toContain('class="activity-trace');
+    expect(html).toContain('activity-cell');
+    expect(html).toContain('Three rows show exact counts');
   });
 
-  it('renders dense activity as steps without changing engine results', () => {
+  it('renders dense rate observations without changing engine results', () => {
     const result = runScenario(fixture({ arrival: { horizonMs: 100, gapMs: 1 } }));
     const before = structuredClone(result);
     const html = renderToStaticMarkup(createElement(SimulationResults, { result }));
-    expect(html).toContain('activity-trace');
+    expect(html).toContain('activity-cell');
     expect(html).toContain('Coverage [0,');
     expect(result).toEqual(before);
   });
@@ -85,10 +90,13 @@ describe('simulation presentation', () => {
     const html = renderToStaticMarkup(createElement(SimulationResults, { result }));
     expect(result.status).toBe('cancelled');
     expect(html).toContain('data-status="cancelled"');
+    expect(html).toContain('class="dashboard-disclosure additional-analysis"><summary>');
     expect(html).toContain('Cancelled by visitor');
     expect(html).toContain('partial run');
     expect(html).toMatch(/Window throughput<\/dt><dd>Not available<\/dd>/);
     expect(html).toContain('1 = 0 + 0 + 1');
+    expect(html).toContain('Incomplete final source bucket');
+    expect(html).not.toContain('Inspect rate window');
   });
 
   it('shows observed unfinished work and unavailable window and latency values for an early cancellation', () => {

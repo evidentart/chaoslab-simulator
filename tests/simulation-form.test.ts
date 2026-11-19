@@ -5,7 +5,7 @@ import { runScenario } from '../src/simulation/engine.js';
 import { fixture } from './fixture.js';
 
 describe('simulation form', () => {
-  it.each(['fixed', 'stochastic'] as const)('produces a valid %s preset with the browser limits', (preset) => {
+  it.each(['fixed', 'stochastic', 'surge'] as const)('produces a valid %s preset with the browser limits', (preset) => {
     const parsed = parseDraft(presetDraft(preset));
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) throw new Error('Invalid preset');
@@ -57,5 +57,16 @@ describe('simulation form', () => {
     const parsed = parseDraft(draft);
     expect(parsed.ok).toBe(true);
     if (parsed.ok) expect(parsed.config.arrival).toMatchObject({ kind: 'quantized_exponential', ratePerSecond: 0.125 });
+  });
+
+  it('scales surge phase starts with the horizon and rejects windows too short for five phases', () => {
+    const parsed = parseDraft({ ...presetDraft('surge'), horizonMs: '101', gapMs: '', ratePerSecond: '' });
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.config.arrival).toEqual({ kind: 'phased', horizonMs: 101, phases: [
+      { startMs: 0, gapMs: 100 }, { startMs: 20, gapMs: 40 }, { startMs: 40, gapMs: 10 }, { startMs: 60, gapMs: 40 }, { startMs: 80, gapMs: 100 },
+    ] });
+    const short = parseDraft({ ...presetDraft('surge'), horizonMs: '4' });
+    expect(short.ok).toBe(false);
+    if (!short.ok) expect(short.errors.some((e) => e.field === 'horizonMs')).toBe(true);
   });
 });

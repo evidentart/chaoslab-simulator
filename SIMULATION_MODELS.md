@@ -1,6 +1,6 @@
 # Simulation model: first scenario
 
-This document specifies the version 1 fixed model and the version 2 stochastic input choices for the same two-stage route. Future failure and resilience behavior is called out separately.
+This document specifies the version 1 fixed model and the version 2 fixed, stochastic, and phased input choices for the same two-stage route. Future failure and resilience behavior is called out separately.
 
 ## Time and scheduler
 
@@ -16,7 +16,29 @@ This terminal check is a narrow version 1 lifecycle change: M1 classified `cance
 
 ## Traffic and service assumptions
 
-Version 1 uses fixed integer interarrival gap `g >= 1 ms` and fixed positive API/database durations. Version 2 selects `fixed` or `quantized_exponential` arrivals and, independently for each stage, `fixed` or `discrete_uniform` durations. A fixed choice consumes no random words. Both versions require an uncoerced nonzero `uint32` seed. Engine version `m2.1.0` adds the bounded traffic summary to the result contract; configuration versions, event behavior, random draws, budgets, and existing aggregate metric definitions are unchanged. Version 1 input remains valid.
+Version 1 uses fixed integer interarrival gap `g >= 1 ms` and fixed positive API/database durations. Version 2 selects `fixed`, `quantized_exponential`, or `phased` arrivals and, independently for each stage, `fixed` or `discrete_uniform` durations. Fixed and phased arrivals consume no random words. Both versions require an uncoerced nonzero `uint32` seed. Engine version `m2.1.0` introduced the bounded traffic summary; `m2.2.0` adds phased arrivals without changing existing fixed/stochastic execution, random draws, budgets, or aggregate metric definitions. Version 1 input remains valid; the Worker still requires a matching engine version.
+
+### Deterministic phased arrivals and Traffic surge
+
+Model version 2 accepts `arrival: { kind: 'phased', horizonMs, phases: [{ startMs, gapMs }, ...] }`. Retain one to eight phases. All starts are integer milliseconds, the first is zero, later starts increase strictly and are before the horizon, and gaps are positive integers. A zero horizon processes no arrivals, even with the required initial phase definition. Within `[startMs,nextStartMs)`, generate `startMs + n*gapMs` for integer `n >= 0`, strictly before the end. The final end is the arrival horizon. Validate the exact total `sum(ceil(phaseDuration/gapMs))` against the existing domain cohort cap; zero-duration phases contribute zero.
+
+Each boundary restarts the arrival cadence. The engine lazily schedules only the next arrival: use the active phase's gap unless it would reach or cross the next phase start, in which case schedule that start exactly once. No arrival occurs at the final horizon. Phase changes neither reset services/queues nor consume random draws. Service completions, admission, equal-time insertion ordering, cancellation, drain, and all execution budgets retain their existing rules.
+
+The additional **Traffic surge** starting preset uses:
+
+| Arrival interval (ms) | Fixed gap (ms) | Nominal cadence (requests/s) |
+| --- | ---: | ---: |
+| `[0,2000)` | 100 | 10 |
+| `[2000,4000)` | 40 | 25 |
+| `[4000,6000)` | 10 | 100 |
+| `[6000,8000)` | 40 | 25 |
+| `[8000,10000)` | 100 | 10 |
+
+The API has two slots, eight queue places, and fixed 8 ms service. The database has one slot, twelve queue places, and fixed 25 ms service (nominal capacity 40 completions/s). This produces 340 processed arrivals, 232 successful completions, 108 terminal database-admission rejections, no unfinished requests, and 912 processed events. The final completion is at 9933 ms; coverage includes known idle time through 10000 ms. These are simulated fixture outcomes, not production performance measurements. The rolling window is 2048 ms at the retained 128 ms source resolution; rates show load rising, completion saturation, rejection pressure, and recovery using the unchanged exact numerator/duration calculation. Boundary counts can make an observed completion rate slightly exceed the nominal long-run cadence.
+
+Changing the UI horizon scales phase starts to `floor(i*T/5)` for `i=0..4` and retains the gaps. The UI requires at least 5 ms so starts remain distinct. These portions may differ by 1 ms; a phase starts with an arrival, so short portions need not achieve their nominal long-run cadence. The browser provides this profile rather than a generic phase editor. Changing service capacity or timing can remove or increase overload; no rejection curve is prescribed by the chart. See ADR 0007.
+
+### Stochastic arrivals and service durations
 
 **Quantized-exponential arrivals.** For a configured effective grid rate `R` in `[0.001,100]` requests/second, let `q = R/1000` and `a = -Math.log1p(-q)`. Draw a xorshift32 word `w`, set `U = (w + 0.5) / 2^32`, and compute the integer gap `G = ceil(-Math.log(U) / a)`. The first arrival is at `G - 1`; each later arrival is `G` milliseconds after the previous one. Sample no gap when `T=0`, and skip a further draw after an arrival at `T-1`. A proposed timestamp at or after `T` creates no event. The midpoint makes `0 < U < 1`, so the transform is finite and `G >= 1`; runtime checks require a safe integer. Addition occurs only after comparing `G` with the remaining window, preventing timestamp overflow. `Math.log` and `Math.log1p` are intermediate sampling calculations only; logical time and event timestamps remain integer milliseconds.
 
@@ -77,7 +99,21 @@ For a complete run, the exclusive coverage end is `max(horizonMs, lastProcessedE
 
 For cancelled or truncated runs, coverage ends at `stopTimeMs + 1` to retain observations at the integer stop timestamp. Only processed observations are counted. Other pending events at that same timestamp may remain unprocessed, so neither the final bucket nor any partial-run zero establishes a fully observed workload. Coverage past the stop is omitted. A scheduling budget is a truncation, not a synthetic rejection. A Worker error without a result has no chart.
 
-Collection and final output are bounded to 128 buckets with three counters each. Timestamp and counter checks use safe integers; an observation at `Number.MAX_SAFE_INTEGER` cannot be represented by a safe exclusive endpoint and is rejected by the collector. Valid scenarios remain well below that boundary (horizon and drain each at most 1,000,000,000 ms). Summary allocation and Worker serialization are bounded, and the summary is sent only in the terminal result, not in progress messages. The UI plots exact source interval counts as grouped bars or step traces on a shared scale and provides a keyboard bucket selector and exact interval/count table. Steps describe entire buckets, not individual event timestamps or rates. This remains simulated traffic in the baseline model; it adds no outages, retries, network latency, or infrastructure telemetry.
+Collection and final output are bounded to 128 buckets with three counters each. Timestamp and counter checks use safe integers; an observation at `Number.MAX_SAFE_INTEGER` cannot be represented by a safe exclusive endpoint and is rejected by the collector. Valid scenarios remain well below that boundary (horizon and drain each at most 1,000,000,000 ms). Summary allocation and Worker serialization are bounded, and the summary is sent only in the terminal result, not in progress messages. The UI retains these exact source counts and derives presentation-only rates without changing the result contract or authoritative metrics. **Rate trend** plots at most 24 rolling observations; **Activity heatmap** shows every source bucket in three activity rows. The rate view uses a shared zero-based scale. Timeline intensity is normalized separately within each series; a dim cell indicates zero processed events. Cells cover whole source intervals and do not reveal individual event times. Partial final buckets may be incomplete. Filtering changes visibility without changing the observations. Pointer/touch inspection and separate native keyboard selectors distinguish rate windows from source buckets. The exact table always retains all source buckets.
+
+### Observed rate presentation
+
+For coverage `E` and arrival horizon `T`, use reference duration `min(T,E)`, falling back to `E` if zero. Target one fifth of that duration, round upward to the next `1, 2, 5 × 10^n` duration, then upward to a whole number `K` of source buckets. Clamp `K` to the number of eligible buckets. This is a deterministic presentation default, not an optimal statistical estimator or a duration tuned to the configured arrival gap.
+
+All source buckets are eligible on complete runs. On partial runs, exclude the final source bucket entirely: its last timestamp may have unprocessed events, and the retained data cannot isolate earlier events inside that bucket. Its processed counts remain available in Activity heatmap, source inspection, and the table. With no eligible buckets, rates are unavailable rather than zero.
+
+For `N` eligible buckets, select at most 24 trailing windows of `K` consecutive buckets. Let `m = min(23,N-K)`. If `m=0`, use the single endpoint `K`; otherwise endpoints are `K + floor(j × (N-K)/m)` for `j=0..m`, interpreted as exclusive source indices. This includes the earliest and latest eligible windows without viewport-dependent sampling. Boundaries always come from retained source buckets; no fractional allocation, missing timestamps, or within-bucket event positions are invented.
+
+For each series, observed rate is `exact window count × 1000 / (endMs-startMs)` requests/second. A shortened final bucket shortens its containing window and uses that actual duration. Rate observations are located at window ends, not at event timestamps; no curve is extended before the first observation. The shaded startup region has no full-window rate observation. Markers appear during inspection, or without connections for four or fewer offered requests. Straight connections are visual guides, not intermediate observations. Windows can overlap and their numerators must not be summed to recover run totals; reconcile source-bucket counts instead. A large rate over a short window does not imply sustained throughput.
+
+The Interval counts view shows three grouped bars per retained source bucket, on a shared count scale. The Activity heatmap uses the same source intervals, with intensity normalized separately within each series. A hatched final bucket marks potentially incomplete observations. The Pie chart partitions offered requests into completed, rejected, and unfinished counts, with percentages divided by offered; when offered is zero, percentages are unavailable. These presentations do not change collection or accounting.
+
+For horizon 1000 ms, fixed gap 20 ms, API duration 5 ms, and database duration 8 ms without rejection, source width is 8 ms and the nominal rate window is 200 ms. Each displayed window contains 10 arrivals and 10 completions, giving exactly 50 requests/second for each. Other fixed gaps need not divide the source-aligned duration; residual count variation can remain. Wider windows average short changes and overlapping observations are correlated. A trailing rate can remain nonzero into drain because its interval still includes earlier events. A window crossing the arrival horizon contains both periods; the horizon marker does not divide its counts. Long drains can coarsen source resolution and presentation cannot recover the lost timing detail. This remains simulated traffic in the baseline model; it adds no outages, retries, network latency, or infrastructure telemetry.
 
 ## Budgets, cancellation, and result status
 

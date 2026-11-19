@@ -5,6 +5,7 @@ import { BROWSER_LIMITS } from '../../application/worker-protocol.js';
 import { createBrowserSimulationController } from '../../infrastructure/worker/worker-client.js';
 import { fieldLabels, parseDraft, presetDraft, type ArrivalKind, type Draft, type DurationKind, type FormError, type NumericField, type Preset } from './form.js';
 import { SimulationResults } from './SimulationResults.js';
+import type { ChartView } from './TrafficChart.js';
 
 const statusLabels: Record<RunStatus, string> = {
   idle: 'Idle', starting: 'Starting', running: 'Running', cancelling: 'Cancelling', complete: 'Completed',
@@ -58,6 +59,7 @@ export function SimulationPanel() {
   const [draft, setDraft] = useState<Draft>(() => presetDraft('fixed'));
   const [errors, setErrors] = useState<readonly FormError[]>([]);
   const [run, setRun] = useState<RunState | null>(null);
+  const [chartView, setChartView] = useState<ChartView | null>(null);
   const controllerRef = useRef<SimulationRunController | null>(null);
   const startButtonRef = useRef<HTMLButtonElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
@@ -86,6 +88,13 @@ export function SimulationPanel() {
     setErrors((current) => current.filter((error) => !durationFields.includes(error.field)));
   };
   const choosePreset = (value: Preset) => { setPreset(value); setDraft(presetDraft(value)); setErrors([]); };
+  const changeArrivalKind = (kind: ArrivalKind) => {
+    const next = { ...draft, arrivalKind: kind };
+    setDraft(next);
+    const parsed = parseDraft(next);
+    setErrors((current) => current.filter((error) => !['arrival', 'gapMs', 'ratePerSecond'].includes(error.field)
+      && (error.field !== 'horizonMs' || (!parsed.ok && parsed.errors.some((item) => item.field === 'horizonMs')))));
+  };
   const start = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const parsed = parseDraft(draft);
@@ -114,13 +123,13 @@ export function SimulationPanel() {
     <form onSubmit={start} noValidate>
       <fieldset className="runner-fields" disabled={active || run === null}>
         <div className="form-grid top-fields">
-          <div className="form-field"><label htmlFor="simulation-preset">Starting preset</label><select id="simulation-preset" aria-describedby="simulation-preset-hint" value={preset} onChange={(event) => choosePreset(event.target.value === 'stochastic' ? 'stochastic' : 'fixed')}><option value="fixed">Fixed workload</option><option value="stochastic">Stochastic workload</option></select><span className="field-hint" id="simulation-preset-hint">Selecting a preset replaces the draft.</span></div>
+          <div className="form-field"><label htmlFor="simulation-preset">Starting preset</label><select id="simulation-preset" aria-describedby="simulation-preset-hint" value={preset} onChange={(event) => { const value = event.target.value; if (value === 'fixed' || value === 'stochastic' || value === 'surge') choosePreset(value); }}><option value="fixed">Fixed workload</option><option value="stochastic">Stochastic workload</option><option value="surge">Traffic surge</option></select><span className="field-hint" id="simulation-preset-hint">Selecting a preset replaces the draft.</span></div>
           <NumericInput field="seed" draft={draft} errors={errors} onChange={editNumber} hint="Nonzero 32-bit integer" />
           <NumericInput field="horizonMs" draft={draft} errors={errors} onChange={editNumber} hint="Arrival window, milliseconds" />
         </div>
         <fieldset className="form-group" aria-describedby={errors.some((error) => error.field === 'arrival') ? 'simulation-arrival-error' : undefined}><legend>Traffic arrivals</legend><div className="form-grid">
-          <div className="form-field"><label htmlFor="simulation-arrival-kind">Arrival distribution</label><select id="simulation-arrival-kind" aria-describedby="simulation-arrival-kind-hint" value={draft.arrivalKind} onChange={(event) => { const kind: ArrivalKind = event.target.value === 'fixed' ? 'fixed' : 'quantized_exponential'; setDraft((current) => ({ ...current, arrivalKind: kind })); setErrors((current) => current.filter((error) => !['arrival', 'gapMs', 'ratePerSecond'].includes(error.field))); }}><option value="fixed">Fixed gap</option><option value="quantized_exponential">Quantized exponential</option></select><span className="field-hint" id="simulation-arrival-kind-hint">Exponential arrivals use a 1 ms grid.</span></div>
-          {draft.arrivalKind === 'fixed' ? <NumericInput field="gapMs" draft={draft} errors={errors} onChange={editNumber} hint="Milliseconds between arrivals" /> : <NumericInput field="ratePerSecond" draft={draft} errors={errors} onChange={editNumber} hint="Requests/s, from 0.001 to 100" decimal />}
+          <div className="form-field"><label htmlFor="simulation-arrival-kind">Arrival distribution</label><select id="simulation-arrival-kind" aria-describedby="simulation-arrival-kind-hint" value={draft.arrivalKind} onChange={(event) => changeArrivalKind(event.target.value === 'fixed' ? 'fixed' : event.target.value === 'phased' ? 'phased' : 'quantized_exponential')}><option value="fixed">Fixed gap</option><option value="quantized_exponential">Quantized exponential</option><option value="phased">Traffic surge schedule</option></select><span className="field-hint" id="simulation-arrival-kind-hint">Exponential arrivals use a 1 ms grid. Surge phases use fixed gaps.</span></div>
+          {draft.arrivalKind === 'phased' ? <p className="arrival-schedule-note">Fixed gaps by phase: 100 → 40 → 10 → 40 → 100 ms. Phase starts divide the horizon into fifths, rounded down, and reset the cadence. Minimum horizon: 5 ms.</p> : draft.arrivalKind === 'fixed' ? <NumericInput field="gapMs" draft={draft} errors={errors} onChange={editNumber} hint="Milliseconds between arrivals" /> : <NumericInput field="ratePerSecond" draft={draft} errors={errors} onChange={editNumber} hint="Requests/s, from 0.001 to 100" decimal />}
         </div></fieldset>
         <ServiceFields service="api" draft={draft} errors={errors} onChange={editNumber} onKindChange={changeKind} />
         <ServiceFields service="database" draft={draft} errors={errors} onChange={editNumber} onKindChange={changeKind} />
@@ -136,7 +145,7 @@ export function SimulationPanel() {
     <p className="runner-note">Same configuration and seed reproduce results within the same engine build and JavaScript environment. Fixed inputs do not use random draws. Stochastic replay may differ between runtimes.</p>
     </div></div>
     <div className="workbench-results" id="results-area"><header className="simulation-heading"><div><h1>Simulation Analytics</h1><p>Event-derived results from your browser-side simulation.</p></div></header>
-      {run?.result ? <SimulationResults result={run.result} draftChanged={draftChanged} /> : <section className="results-empty panel" aria-labelledby="empty-results-title"><p className="section-label">SIMULATED RESULTS</p><h2 id="empty-results-title">Your analysis starts here</h2><p>{active ? 'Simulation in progress. Results will appear when the run ends.' : run?.error ? 'The run could not produce results. Check the message and try again.' : 'Configure your workload and run the simulation to explore request activity and service pressure.'}</p><div className="empty-path" aria-hidden="true">◌ <span>→</span> ◇ <span>→</span> ◌</div><p>Results describe the simulated model, not real infrastructure.</p></section>}
+      {run?.result ? <SimulationResults result={run.result} draftChanged={draftChanged} preferredView={chartView} onViewChange={setChartView} /> : <section className="results-empty panel" aria-labelledby="empty-results-title"><p className="section-label">SIMULATED RESULTS</p><h2 id="empty-results-title">Your analysis starts here</h2><p>{active ? 'Simulation in progress. Results will appear when the run ends.' : run?.error ? 'The run could not produce results. Check the message and try again.' : 'Configure your workload and run the simulation to explore request activity and service pressure.'}</p><div className="empty-path" aria-hidden="true">◌ <span>→</span> ◇ <span>→</span> ◌</div><p>Results describe the simulated model, not real infrastructure.</p></section>}
     </div>
   </section>;
 }

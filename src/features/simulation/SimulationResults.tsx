@@ -1,6 +1,6 @@
 import { DashboardIcon } from '../../components/DashboardIcon.js';
 import type { NumericSummary, RunResult, ServiceResult, StopReason } from '../../domain/types.js';
-import { TrafficChart } from './TrafficChart.js';
+import { TrafficChart, type ChartView } from './TrafficChart.js';
 import { ResultsDashboard } from './ResultsDashboard.js';
 
 const reasonLabels: Record<StopReason, string> = {
@@ -29,14 +29,16 @@ function ServiceMetrics({ label, service }: { label: string; service: ServiceRes
   </section>;
 }
 
-export function SimulationResults({ result, draftChanged = false }: { result: RunResult; draftChanged?: boolean }) {
+export function SimulationResults({ result, draftChanged = false, preferredView, onViewChange }: { result: RunResult; draftChanged?: boolean; preferredView?: ChartView | null; onViewChange?: (view: ChartView) => void }) {
   const { config } = result;
   const describeDuration = (duration: { kind: 'fixed'; durationMs: number } | { kind: 'discrete_uniform'; minMs: number; maxMs: number }) =>
     duration.kind === 'fixed' ? `fixed ${format(duration.durationMs)} ms` : `uniform ${format(duration.minMs)}–${format(duration.maxMs)} ms`;
   const describeService = (service: typeof config.api) => `capacity ${format(service.capacity)}, queue ${format(service.queueCapacity)}, ${'durationMs' in service ? `fixed ${format(service.durationMs)} ms` : describeDuration(service.duration)}`;
   const traffic = 'gapMs' in config.arrival
     ? `Fixed gap ${format(config.arrival.gapMs)} ms`
-    : `Quantized-exponential, ${format(config.arrival.ratePerSecond)} requests/s`;
+    : config.arrival.kind === 'phased'
+      ? `Phased fixed traffic: ${config.arrival.phases.map((phase) => `${format(phase.startMs)} ms: ${format(phase.gapMs)} ms gap`).join('; ')}`
+      : `Quantized-exponential, ${format(config.arrival.ratePerSecond)} requests/s`;
   return <section className="runner-results" data-status={result.status} aria-labelledby="results-title">
     <div className="result-heading"><div><p className="section-label">03 <span>/</span> SIMULATED RESULTS</p><h3 id="results-title">Run {result.status === 'complete' ? 'completed' : result.status}</h3></div><span className="result-version">{result.engineVersion} <span>/</span> MODEL {config.modelVersion}</span></div>
     {draftChanged && <p className="draft-notice" role="status">Previous run — configuration has changed.</p>}
@@ -47,7 +49,7 @@ export function SimulationResults({ result, draftChanged = false }: { result: Ru
       <div><DashboardIcon name="layers" /><span>Offered</span><strong>{format(result.offered)}</strong></div><div><DashboardIcon name="check" /><span>Completed</span><strong>{format(result.completed)}</strong></div><div><DashboardIcon name="cross" /><span>Rejected</span><strong>{format(result.rejected)}</strong></div><div><DashboardIcon name="clock" /><span>Mean completed latency</span><strong>{result.latencyMs.mean === null ? 'Not available' : `${new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 }).format(result.latencyMs.mean)} ms`}</strong></div>
       {result.status !== 'complete' && <div><span>Unfinished</span><strong>{format(result.unfinished)}</strong></div>}
     </div>
-    <TrafficChart result={result}><ResultsDashboard result={result} /></TrafficChart>
+    <TrafficChart result={result} preferredView={preferredView} onViewChange={onViewChange}><ResultsDashboard result={result} /></TrafficChart>
     <p className="accounting">Offered = completed + rejected + unfinished: {format(result.offered)} = {format(result.completed)} + {format(result.rejected)} + {format(result.unfinished)}</p>
     <details className="dashboard-disclosure result-details"><summary>Detailed run metrics <span>WINDOW &amp; SERVICE STAGES</span></summary>
     <div className="details-heading"><div><p className="section-label">RUN BREAKDOWN</p><h4>Detailed metrics</h4></div><span>Arrival window &amp; service stages</span></div>

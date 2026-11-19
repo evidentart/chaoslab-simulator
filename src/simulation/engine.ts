@@ -110,12 +110,21 @@ export class SimulationEngine {
     return duration.kind === 'fixed' ? duration.durationMs : this.random[serviceId].uniformInt(duration.minMs, duration.maxMs);
   }
 
-  private nextArrivalGap(): number {
+  private nextArrivalGap(atMs: number): number {
     if (this.config.modelVersion === 1) return this.config.arrival.gapMs;
     const arrival = this.config.arrival;
-    return arrival.kind === 'fixed'
-      ? arrival.gapMs
-      : quantizedExponentialGap(this.random.arrival, arrival.ratePerSecond);
+    if (arrival.kind === 'fixed') return arrival.gapMs;
+    if (arrival.kind === 'quantized_exponential') return quantizedExponentialGap(this.random.arrival, arrival.ratePerSecond);
+    // A phase boundary starts its own cadence. Schedule one next arrival lazily;
+    // a candidate on or beyond the boundary is replaced by that boundary once.
+    for (let i = arrival.phases.length - 1; i >= 0; i--) {
+      const phase = arrival.phases[i];
+      if (phase && phase.startMs <= atMs) {
+        const nextStart = arrival.phases[i + 1]?.startMs ?? arrival.horizonMs;
+        return Math.min(phase.gapMs, nextStart - atMs);
+      }
+    }
+    throw new Error('Missing active traffic phase');
   }
 
   private start(service: ServiceState, request: RequestRecord, atMs: number): void {
@@ -157,7 +166,7 @@ export class SimulationEngine {
     this.admit(this.api, request, event.atMs);
     const remainingMs = this.config.arrival.horizonMs - event.atMs;
     if (this.haltReason === null && remainingMs > 1) {
-      const gapMs = this.nextArrivalGap();
+      const gapMs = this.nextArrivalGap(event.atMs);
       if (gapMs < remainingMs) this.schedule({ kind: 'request_arrival', atMs: event.atMs + gapMs });
     }
   }
