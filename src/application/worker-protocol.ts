@@ -22,6 +22,7 @@ export const browserScenarioSchema = scenarioSchema.superRefine((config, context
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const finite = z.number().finite().nonnegative();
 const nullableFinite = finite.nullable();
+const nullableFraction = finite.max(1).nullable();
 const summary = z.strictObject({ count, sum: count, min: count.nullable(), max: count.nullable(), mean: nullableFinite });
 const service = z.strictObject({
   accepted: count, rejected: count, waitMs: summary, busySlotMs: count.nullable(), queueLengthMs: count.nullable(),
@@ -40,11 +41,18 @@ export const resultSchema: z.ZodType<RunResult> = z.strictObject({
   stopTimeMs: count, observedUntilMs: count, processedEvents: count, scheduledEvents: count,
   peakPendingEvents: count, peakLiveRequests: count, offered: count, completed: count,
   rejected: count, unfinished: count, completedWithinWindow: count,
-  completionFraction: nullableFinite, rejectionFraction: nullableFinite, windowThroughputPerSecond: nullableFinite,
-  failed: count, failureFraction: nullableFinite,
+  completionFraction: nullableFraction, rejectionFraction: nullableFraction, windowThroughputPerSecond: nullableFinite,
+  failed: count, failureFraction: nullableFraction,
   latencyMs: summary, api: service, database: service, diagnosticTransitions: z.array(z.never()).max(0),
   traffic,
 }).superRefine((result, context) => {
+  for (const [fraction, numerator] of [
+    ['completionFraction', result.completed], ['rejectionFraction', result.rejected], ['failureFraction', result.failed],
+  ] as const) {
+    if (result[fraction] !== (result.offered === 0 ? null : numerator / result.offered)) {
+      context.addIssue({ code: 'custom', path: [fraction], message: 'Fraction does not match request counts' });
+    }
+  }
   const timeline = result.traffic;
   const endMs = result.status === 'complete'
     ? Math.max(result.config.arrival.horizonMs, result.offered === 0 ? 0 : result.stopTimeMs + 1)
@@ -66,7 +74,6 @@ export const resultSchema: z.ZodType<RunResult> = z.strictObject({
   const databaseAttempts = result.database.accepted + result.database.rejected;
   if (result.offered !== result.completed + result.rejected + result.failed + result.unfinished ||
       result.failed !== apiFailed + databaseFailed ||
-      result.failureFraction !== (result.offered === 0 ? null : result.failed / result.offered) ||
       result.completed + databaseFailed > result.database.accepted ||
       result.processedEvents > result.scheduledEvents || result.completedWithinWindow > result.completed ||
       result.processedEvents > result.config.limits.maxProcessedEvents ||

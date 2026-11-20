@@ -28,6 +28,30 @@ function harness() {
 }
 
 describe('worker protocol', () => {
+  it('rejects completion fractions inconsistent with request counts', () => {
+    const result = runScenario(fixture());
+    const response = { protocolVersion: 1, runId: 1, type: 'finished', result: { ...result, completionFraction: 2 } };
+    expect(responseSchema.safeParse(response).success).toBe(false);
+  });
+  it('validates all outcome fractions against engine counts, including zero and partial runs', () => {
+    const cancelled = new SimulationEngine(outageFixture());
+    cancelled.step(5); cancelled.cancel();
+    const truncated = runScenario(fixture({ arrival: { horizonMs: 10, gapMs: 1 }, limits: { ...fixture().limits, maxProcessedEvents: 1 } }));
+    const empty = runScenario(fixture({ arrival: { horizonMs: 0, gapMs: 1 } }));
+    const results = [runScenario(fixture()), runScenario(stochasticFixture()), runScenario(outageFixture()), cancelled.result(), truncated, empty];
+    expect(cancelled.result().status).toBe('cancelled');
+    expect(truncated.status).toBe('truncated');
+    expect(empty).toMatchObject({ offered: 0, completionFraction: null, rejectionFraction: null, failureFraction: null });
+    for (const result of results) {
+      const response = { protocolVersion: 1, runId: 1, type: 'finished', result };
+      expect(responseSchema.safeParse(response).success).toBe(true);
+      for (const key of ['completionFraction', 'rejectionFraction', 'failureFraction'] as const) {
+        for (const invalid of [2, -1, NaN, Infinity, -Infinity, '0', undefined, result.offered === 0 ? 0 : null, result[key] === 0.5 ? 0.25 : 0.5]) {
+          expect(responseSchema.safeParse({ ...response, result: { ...result, [key]: invalid } }).success, `${result.status} ${key}: ${String(invalid)}`).toBe(false);
+        }
+      }
+    }
+  });
   it('rejects inconsistent failure totals, outage observations, and downtime', () => {
     const result = runScenario(outageFixture());
     const response = { protocolVersion: 1, runId: 1, type: 'finished', result };
