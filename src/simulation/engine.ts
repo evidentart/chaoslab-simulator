@@ -19,12 +19,13 @@ export interface StepResult {
 
 const allowed: Record<RequestState, readonly RequestState[]> = {
   created: ['queued_api', 'running_api', 'rejected'],
-  queued_api: ['running_api'],
-  running_api: ['queued_db', 'running_db', 'rejected'],
-  queued_db: ['running_db'],
-  running_db: ['completed'],
+  queued_api: ['running_api', 'failed'],
+  running_api: ['queued_db', 'running_db', 'rejected', 'failed'],
+  queued_db: ['running_db', 'failed'],
+  running_db: ['completed', 'failed'],
   completed: [],
   rejected: [],
+  failed: [],
 };
 
 export class SimulationEngine {
@@ -43,6 +44,7 @@ export class SimulationEngine {
   private offered = 0;
   private completed = 0;
   private rejected = 0;
+  private failed = 0;
   private completedWithinWindow = 0;
   private peakLiveRequests = 0;
   private haltReason: StopReason | null = null;
@@ -57,10 +59,22 @@ export class SimulationEngine {
     this.scheduler = new EventScheduler(this.config.limits);
     this.random = createRandomStreams(this.config.seed);
     const T = this.config.arrival.horizonMs;
-    this.api = new ServiceState('api', this.config.api.capacity, this.config.api.queueCapacity, T);
-    this.database = new ServiceState('database', this.config.database.capacity, this.config.database.queueCapacity, T);
-    if (T > 0) {
-      const initialAt = this.config.modelVersion === 2 && this.config.arrival.kind === 'quantized_exponential'
+    const outages = this.config.modelVersion === 3 ? this.config.outages : { api: null, database: null };
+    this.api = new ServiceState('api', this.config.api.capacity, this.config.api.queueCapacity, T, outages.api !== null);
+    this.database = new ServiceState('database', this.config.database.capacity, this.config.database.queueCapacity, T, outages.database !== null);
+    const boundaries: Extract<EventDraft, { kind: 'service_failure' | 'service_recovery' }>[] = [];
+    for (const serviceId of ['api', 'database'] as const) {
+      const outage = outages[serviceId];
+      if (outage !== null) boundaries.push(
+        { kind: 'service_failure', serviceId, atMs: outage.failureAtMs },
+        { kind: 'service_recovery', serviceId, atMs: outage.recoveryAtMs },
+      );
+    }
+    // Controls receive earlier sequences than all traffic and completion events.
+    boundaries.sort((a, b) => a.atMs - b.atMs || (a.serviceId === b.serviceId ? 0 : a.serviceId === 'api' ? -1 : 1));
+    for (const boundary of boundaries) this.schedule(boundary);
+    if (T > 0 && this.haltReason === null) {
+      const initialAt = this.config.modelVersion !== 1 && this.config.arrival.kind === 'quantized_exponential'
         ? quantizedExponentialGap(this.random.arrival, this.config.arrival.ratePerSecond) - 1
         : 0;
       if (initialAt < T) this.schedule({ kind: 'request_arrival', atMs: initialAt });
@@ -89,7 +103,7 @@ export class SimulationEngine {
     this.record(request, previous, next, atMs, reason);
   }
 
-  private terminal(request: RequestRecord, state: 'completed' | 'rejected', reason: TerminalReason, atMs: number): void {
+  private terminal(request: RequestRecord, state: 'completed' | 'rejected' | 'failed', reason: TerminalReason, atMs: number): void {
     this.transition(request, state, atMs, reason);
     if (!this.live.delete(request.id)) throw new Error('Request completed twice or was lost');
     this.traffic.record(state, atMs);
@@ -97,8 +111,10 @@ export class SimulationEngine {
       this.completed++;
       if (atMs < this.config.arrival.horizonMs) this.completedWithinWindow++;
       this.latency.add(atMs - request.createdAtMs);
-    } else {
+    } else if (state === 'rejected') {
       this.rejected++;
+    } else {
+      this.failed++;
     }
   }
 
@@ -147,7 +163,9 @@ export class SimulationEngine {
     if (service.id === 'api') request.apiAdmittedAtMs = atMs;
     else request.databaseAdmittedAtMs = atMs;
     const admission = service.admit(request, atMs);
-    if (admission === 'rejected') {
+    if (admission === 'unavailable') {
+      this.terminal(request, 'rejected', service.id === 'api' ? 'api_unavailable' : 'database_unavailable', atMs);
+    } else if (admission === 'rejected') {
       this.terminal(request, 'rejected', service.id === 'api' ? 'api_queue_full' : 'database_queue_full', atMs);
     } else if (admission === 'queued') {
       this.transition(request, service.id === 'api' ? 'queued_api' : 'queued_db', atMs);
@@ -200,7 +218,7 @@ export class SimulationEngine {
         seen.add(request.id);
       }
     }
-    if (seen.size !== this.live.size || this.offered !== this.completed + this.rejected + this.live.size) {
+    if (seen.size !== this.live.size || this.offered !== this.completed + this.rejected + this.failed + this.live.size) {
       throw new Error('Request conservation invariant violated');
     }
     if (this.scheduler.processedCount > this.scheduler.scheduledCount) throw new Error('Event accounting invariant violated');
@@ -226,6 +244,8 @@ export class SimulationEngine {
       offered: this.offered,
       completed: this.completed,
       rejected: this.rejected,
+      failed: this.failed,
+      failureFraction: this.offered === 0 ? null : this.failed / this.offered,
       unfinished: this.live.size,
       completedWithinWindow: this.completedWithinWindow,
       completionFraction: this.offered === 0 ? null : this.completed / this.offered,
@@ -277,8 +297,26 @@ export class SimulationEngine {
       if (this.finishIfTerminal()) break;
       const event = this.scheduler.pop();
       if (event === undefined) throw new Error('Scheduler lost pending event');
-      if (event.kind === 'request_arrival') this.handleArrival(event);
-      else this.handleCompletion(event);
+      switch (event.kind) {
+        case 'request_arrival': this.handleArrival(event); break;
+        case 'service_completion': this.handleCompletion(event); break;
+        case 'service_failure': {
+          const service = event.serviceId === 'api' ? this.api : this.database;
+          const removed = this.scheduler.cancelServiceCompletions(service.id);
+          if (removed !== service.activeCount) throw new Error('Failed service completion ownership mismatch');
+          for (const request of service.fail(event.atMs)) {
+            this.terminal(request, 'failed', service.id === 'api' ? 'api_service_failure' : 'database_service_failure', event.atMs);
+          }
+          break;
+        }
+        case 'service_recovery':
+          (event.serviceId === 'api' ? this.api : this.database).recover(event.atMs);
+          break;
+        default: {
+          const unexpected: never = event;
+          throw new Error(`Unsupported event: ${unexpected}`);
+        }
+      }
       if (this.invariantChecks) this.assertInvariants();
       processed++;
       lastEvent = event;

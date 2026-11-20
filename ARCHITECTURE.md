@@ -33,7 +33,7 @@ The feature/form layer parses text inputs and validates the draft with the brows
 4. The Worker runtime runs bounded chunks and derives its progress messages from processed-event counts and the engine's logical time; progress is not separate core-engine state. It posts structured-clone-safe messages. Chunk size affects responsiveness, never event order, random draws, or final results. The UI may redraw at any cadence; rendering time never advances simulation time.
 5. Application accepts messages only for the active `runId`. Presentation renders the returned result with its submitted configuration. A new run does not mutate an earlier result. Export is planned.
 
-The panel parses text inputs without coercing blanks to zero, then validates the version 2 draft with the browser scenario schema before starting. It renders the configuration embedded in the returned result. React creates and subscribes to the controller in an effect, starts runs only on a user action, and unsubscribes and disposes the controller in effect cleanup, including StrictMode replays.
+The panel parses text inputs without coercing blanks to zero, then validates the version 2 draft (version 3 when an outage is enabled) with the browser scenario schema before starting. It renders the configuration embedded in the returned result. React creates and subscribes to the controller in an effect, starts runs only on a user action, and unsubscribes and disposes the controller in effect cleanup, including StrictMode replays.
 
 ## Worker contract
 
@@ -50,11 +50,31 @@ Use one dedicated Worker for a run. Messages are discriminated unions with `prot
 
 Progress is advisory and throttled; it is not a full event log. Results contain aggregate counts, bounded numeric summaries, config and seed, status (`complete`, `truncated`, or `cancelled`), stop time, and a stop reason where applicable. Message schemas validate both sides of the boundary. Stale `runId` messages are ignored. The Worker processes chunks and yields to its event loop between chunks so `cancel` can be received; checking a flag in a single blocking loop is insufficient. Cancellation is cooperative between events and produces a clearly partial result. If a Worker fails or is terminated, application reports an error rather than treating absent output as a completed simulation.
 
-The engine also collects a bounded `traffic` result: at most 128 aligned time buckets for offered, completed, and terminally rejected requests. Adjacent intervals merge by exact addition as logical time grows. Domain types own the summary contract and bound; the simulation collector has no browser or React dependencies. Worker validation checks interval boundaries, resolution, output size, and agreement with aggregate counts. The feature layer derives at most 24 rolling observed-rate windows from whole source buckets and renders dependency-free rate, interval-bar, source-bucket heatmap, and outcome-composition views. Separate keyboard window and bucket inspection and a native source table retain the exact counts. Partial runs exclude the incomplete final source bucket from rates. No chart state, viewport geometry, or rate derivation feeds back into execution. See SIMULATION_MODELS.md and ADRs 0005–0008. Engine version `m2.2.0` adds the validated phased-arrival choice to model version 2; fixed and stochastic scenarios retain their prior behavior. The result shape and Worker envelope version 1 remain unchanged, and the Worker still requires matching engine versions.
+The engine also collects a bounded `traffic` result: at most 128 aligned time buckets for offered, completed, terminally rejected, and failed requests. Adjacent intervals merge by exact addition as logical time grows. Domain types own the summary contract and bound; the simulation collector has no browser or React dependencies. Worker validation checks interval boundaries, resolution, output size, and agreement with aggregate counts. The feature layer derives at most 24 rolling observed-rate windows from whole source buckets and renders dependency-free rate, interval-bar, source-bucket heatmap, and outcome-composition views. Separate keyboard window and bucket inspection and a native source table retain the exact counts. Partial runs exclude the incomplete final source bucket from rates. No chart state, viewport geometry, or rate derivation feeds back into execution. See SIMULATION_MODELS.md and ADRs 0005–0009. Engine `m3.0.0` accepts model versions 1–3 and adds failed outcomes and bounded per-service outage observations to the result shape. Worker envelope version 1 remains unchanged and still requires matching engine versions.
 
 The Worker revalidates `start` even when the main thread already validated it. It processes 256 events per task and sends progress at most every 100 ms; neither wall-clock timing nor message cadence affects the simulation. A run emits at most one terminal `finished` or `error` message; `progress` counts and logical time are monotonic for that run. `cancel` is idempotent and has no effect on a different or already terminal `runId`. The main thread owns lifecycle state (`idle`, `starting`, `running`, `cancelling`, terminal) and never infers completion from silence.
 
 The browser boundary caps processed and scheduled events at 30,000 each, pending events at 2,048, requests at 10,000, and drain at 10,000 simulated ms. These unmeasured starting ceilings bound counts, not physical memory. Diagnostics are disabled. A 30-second execution watchdog and a 2-second cancellation fallback terminate an unresponsive Worker and report an error without inventing a result. Timers can be delayed when a page is suspended. Constructing the controller or subscribing starts no run; callers explicitly start one Worker per run and dispose the controller on unmount. See ADR 0004.
+
+## Scheduled outages
+
+Domain model version 3 adds one nullable failure/recovery interval per service,
+bounded by horizon plus drain. Simulation owns availability, atomic loss of active
+and queued work, unavailable admissions, and actual observed boundaries. The engine
+pre-schedules at most four controls before traffic in timestamp/API-first order;
+the heap comparator remains `(timestamp, insertion sequence)`. Failure cancels only
+that service's pending completions using bounded heap compaction and rebuilding,
+without resequencing events, advancing time, or refunding lifetime schedule counts.
+Service clearing does not promote queued requests. Recovery restores empty capacity.
+
+Results distinguish completed, rejected, failed, and unfinished requests. Stage
+accepted counts retain subsequently failed work. The Worker validates conservation,
+failure subtotals, traffic totals, and actual outage timestamps against submitted
+configuration and partial-run boundaries. The service state integrates downtime
+over the same `[0,T)` window as occupancy; utilization retains configured slot time
+in its denominator. No Worker timing enters these decisions. Optional form controls
+and summaries do not mutate engine state or add a new visualization framework.
+See ADR 0009 and SIMULATION_MODELS.md for boundary and cancellation semantics.
 
 ## Reproducibility and isolation
 

@@ -314,7 +314,7 @@ describe('M2 stochastic simulation', () => {
     expect(legacyConfig.modelVersion).toBe(1);
     expect(currentConfig.modelVersion).toBe(2);
     expect(currentResult).toEqual(legacyResult);
-    expect(currentResult.engineVersion).toBe('m2.2.0');
+    expect(currentResult.engineVersion).toBe('m3.0.0');
   });
 
   it('consumes no random words for fixed choices or a zero arrival horizon', () => {

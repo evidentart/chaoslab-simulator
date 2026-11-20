@@ -5,9 +5,26 @@ import { SimulationPanel } from '../src/features/simulation/SimulationPanel.js';
 import { SimulationResults } from '../src/features/simulation/SimulationResults.js';
 import { ResultsDashboard } from '../src/features/simulation/ResultsDashboard.js';
 import { SimulationEngine, runScenario } from '../src/simulation/engine.js';
-import { fixture, stochasticFixture } from './fixture.js';
+import { fixture, outageFixture, stochasticFixture } from './fixture.js';
 
 describe('simulation presentation', () => {
+  it('renders failed outcomes, exact failed traffic, and observed recovery', () => {
+    const result = runScenario(outageFixture());
+    const html = renderToStaticMarkup(createElement(SimulationResults, { result }));
+    expect(html).toContain('5 = 2 + 2 + 1 + 0');
+    expect(html).toContain('recovery observed at 6 ms');
+    expect(html).toContain('Lost active 1, queued 0; unavailable rejections 2.');
+    expect(html).toContain('Four rows show exact counts');
+    expect(html).toContain('<th scope="col">Failed</th>');
+    expect(html).toContain('outcome-failed');
+    expect(html).toContain('Window downtime');
+    const engine = new SimulationEngine(outageFixture());
+    while (!engine.done && engine.step(1).lastEvent?.kind !== 'service_failure') { /* advance to boundary */ }
+    engine.cancel();
+    const partial = renderToStaticMarkup(createElement(SimulationResults, { result: engine.result() }));
+    expect(partial).toContain('Failure observed at 3 ms; recovery not observed');
+    expect(partial).toContain('partial run');
+  });
   it('renders labeled controls without constructing a Worker during render', () => {
     const html = renderToStaticMarkup(createElement(SimulationPanel));
     for (const label of ['Starting preset', 'Random seed', 'Simulation horizon', 'Arrival distribution', 'API capacity', 'Database capacity', 'Start simulation', 'Cancel', 'Reset']) expect(html).toContain(label);

@@ -861,3 +861,21 @@ body { background:radial-gradient(ellipse at 65% 0,#142c50 0,transparent 60%),#0
 .runner-results .additional-analysis .card-note { margin:4px 16px 16px; font-size:12px; line-height:1.55; }
 .runner-results .additional-analysis .queue-peak, .runner-results .additional-analysis .admission-row > span { display:block; color:#bfd1df; font-size:12px; line-height:1.5; }
 .runner-results .additional-analysis .admission-attempts { margin-top:4px; }
+
+/* Optional scheduled outages and their observed request outcomes. */
+.outage-controls { margin-top:14px; min-width:0; }
+.outage-toggle { display:flex; align-items:center; gap:8px; min-height:36px; cursor:pointer; font-size:13px; }
+.outage-toggle input { width:18px; height:18px; flex-shrink:0; accent-color:#55d7f5; }
+.outage-policy, .outage-summary { color:#bfd1df; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.outage-policy { margin:8px 0 12px; }
+.outage-summary { padding:12px 16px; border:1px solid #365877; border-radius:10px; background:#0b1c32; }
+.outage-summary h4 { margin:0 0 6px; color:#e4f1fb; }
+.outage-summary p { margin:0; }
+.outage-summary ul { margin:8px 0 0; padding-left:18px; }
+.outage-summary li + li { margin-top:6px; }
+.traffic-failed, .traffic-chart .traffic-failed { color:#ffd18a; stroke:#ffd18a; stroke-dasharray:8 3 2 3; }
+.traffic-failed .activity-swatch { border-top-style:double; }
+.outcome-key.outcome-failed { background:#ffd18a; }
+.donut-segment.outcome-failed { stroke:#ffd18a; }
+.results-overview.with-failures { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@container (min-width:700px) { .results-overview.with-failures { grid-template-columns:repeat(5,minmax(0,1fr)); } }

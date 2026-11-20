@@ -5,6 +5,27 @@ import { runScenario } from '../src/simulation/engine.js';
 import { fixture } from './fixture.js';
 
 describe('simulation form', () => {
+  it('submits version 3 only when enabled and ignores disabled outage text', () => {
+    const disabled = parseDraft({ ...presetDraft('fixed'), apiFailureAtMs: '', databaseRecoveryAtMs: 'invalid' });
+    expect(disabled.ok && disabled.config.modelVersion).toBe(2);
+    const enabled = parseDraft({ ...presetDraft('fixed'), databaseOutageEnabled: true });
+    expect(enabled.ok && enabled.config.modelVersion === 3 && enabled.config.outages).toEqual({ api: null, database: { failureAtMs: 3, recoveryAtMs: 6 } });
+    for (const preset of ['fixed', 'stochastic', 'surge'] as const) {
+      expect(presetDraft(preset).apiOutageEnabled).toBe(false);
+      expect(presetDraft(preset).databaseOutageEnabled).toBe(false);
+    }
+  });
+
+  it('associates interval and cutoff validation with the recovery field', () => {
+    for (const [failure, recovery, message] of [['3', '3', 'Recovery must be after failure'], ['3', '10011', 'Recovery must be within the horizon plus drain limit']]) {
+      const parsed = parseDraft({ ...presetDraft('fixed'), databaseOutageEnabled: true, databaseFailureAtMs: failure ?? '', databaseRecoveryAtMs: recovery ?? '' });
+      expect(parsed.ok).toBe(false);
+      if (!parsed.ok) expect(parsed.errors).toContainEqual(expect.objectContaining({ field: 'databaseRecoveryAtMs', message }));
+    }
+    const blank = parseDraft({ ...presetDraft('fixed'), apiOutageEnabled: true, apiFailureAtMs: '' });
+    if (blank.ok) throw new Error('Expected validation error');
+    expect(blank.errors).toContainEqual({ field: 'apiFailureAtMs', message: 'Enter a value.' });
+  });
   it.each(['fixed', 'stochastic', 'surge'] as const)('produces a valid %s preset with the browser limits', (preset) => {
     const parsed = parseDraft(presetDraft(preset));
     expect(parsed.ok).toBe(true);

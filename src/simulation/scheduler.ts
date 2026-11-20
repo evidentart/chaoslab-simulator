@@ -1,4 +1,4 @@
-import type { Event, EventDraft, StopReason } from '../domain/types.js';
+import type { Event, EventDraft, ServiceId, StopReason } from '../domain/types.js';
 import { MinHeap } from './heap.js';
 
 export interface SchedulerLimits {
@@ -30,12 +30,14 @@ export class EventScheduler {
     if (this.pendingCount >= this.limits.maxPendingEvents) return 'max_pending_events';
     const sequence = this.nextSequence++;
     const base = { eventId: `e${sequence}`, sequence, atMs: draft.atMs };
-    const event: Event = draft.kind === 'request_arrival'
-      ? { ...base, kind: 'request_arrival' }
-      : { ...base, kind: 'service_completion', serviceId: draft.serviceId, requestId: draft.requestId };
+    const event: Event = { ...draft, ...base };
     this.heap.push(event);
     this.peakPending = Math.max(this.peakPending, this.pendingCount);
     return null;
+  }
+
+  cancelServiceCompletions(serviceId: ServiceId): number {
+    return this.heap.removeWhere((event) => event.kind === 'service_completion' && event.serviceId === serviceId);
   }
 
   pop(): Event | undefined {

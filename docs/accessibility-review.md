@@ -4,6 +4,19 @@ Request Activity provides an explicit Rate trend / Interval counts / Activity he
 
 Automated browser tests cover selected keyboard interactions, validation, Worker execution, cancellation, responsive widths, and CSS zoom. They do not verify native browser zoom or screen-reader speech, and they do not establish WCAG conformance.
 
+## Scheduled-outage manual review scenarios
+
+For model version 3, keyboard-enable each service's optional outage, edit failure
+and recovery times, and submit equal or beyond-cutoff times. Confirm Narrator
+announces the connected field error and fixed loss policy. Run the documented
+`[3,6)` database outage fixture; inspect separate Failed and Rejected outcomes,
+the exact failed source counts in all chart views, and observed recovery. Cancel
+a longer outage run and confirm planned recovery is not announced as observed.
+Repeat at native 100%, 200%, and 400% zoom, with enlarged text and forced colors;
+check the fourth heatmap row, diamond rate markers, table, pie legend, optional
+controls, focus, and summary wrapping. Record actual observations. These manual
+outage checks have not been performed.
+
 The current heatmap uses a compact inspection card in reserved summary space above the plot. Pointer inspection leaves live announcements off; touch selection enables polite announcements, while keyboard selectors expose numerical `aria-valuetext`. Automated checks cover exact interval/count readouts, stable plot/card geometry, dropdown separation, and narrow-screen bounds. Actual assistive-technology speech remains unverified. The dated records below describe historical revisions, including earlier chart layouts.
 
 For the results density refinement, Additional analysis opens for completed runs and remains a native disclosure. Automated Chrome and Edge checks exercised keyboard collapse/reopen with focus retained, a new completed run after collapse, and 320px layout; partial runs start closed. Fixed and surge desktop, mobile, and expanded-analysis captures were inspected. Narrator announcements and native zoom were not verified for this revision.

@@ -21,7 +21,7 @@ describe('bounded traffic aggregation', () => {
     traffic.record('rejected', 128);
     const result = traffic.snapshot(130);
     expect(result.bucketWidthMs).toBe(2);
-    expect(result.buckets[0]).toEqual({ startMs: 0, endMs: 2, offered: 1, completed: 0, rejected: 0 });
+    expect(result.buckets[0]).toEqual({ startMs: 0, endMs: 2, offered: 1, completed: 0, rejected: 0, failed: 0 });
     expect(result.buckets[63]).toMatchObject({ startMs: 126, endMs: 128, completed: 1, rejected: 0 });
     expect(result.buckets[64]).toMatchObject({ startMs: 128, endMs: 130, completed: 0, rejected: 1 });
     const wider = traffic.snapshot(1_001);
@@ -55,8 +55,8 @@ describe('engine event-derived traffic', () => {
     const result = runScenario(fixture({ seed: 42, arrival: { horizonMs: 10_000, gapMs: 100 }, api: { capacity: 2, queueCapacity: 20, durationMs: 20 }, database: { capacity: 2, queueCapacity: 20, durationMs: 10 }, limits: { ...fixture().limits, maxRequests: 1_000, maxProcessedEvents: 1_000, maxScheduledEvents: 1_000 } }));
     expect(result).toMatchObject({ offered: 100, completed: 100, rejected: 0, stopTimeMs: 9_930, windowThroughputPerSecond: 10, latencyMs: { mean: 30 } });
     expect(result.traffic).toMatchObject({ bucketWidthMs: 128, endMs: 10_000 });
-    expect(result.traffic.buckets[0]).toEqual({ startMs: 0, endMs: 128, offered: 2, completed: 1, rejected: 0 });
-    expect(result.traffic.buckets[1]).toEqual({ startMs: 128, endMs: 256, offered: 1, completed: 2, rejected: 0 });
+    expect(result.traffic.buckets[0]).toEqual({ startMs: 0, endMs: 128, offered: 2, completed: 1, rejected: 0, failed: 0 });
+    expect(result.traffic.buckets[1]).toEqual({ startMs: 128, endMs: 256, offered: 1, completed: 2, rejected: 0, failed: 0 });
     agrees(result);
   });
 
@@ -92,7 +92,7 @@ describe('engine event-derived traffic', () => {
   it('represents an empty window and a long, sparse workload with bounded data', () => {
     expect(runScenario(fixture({ arrival: { horizonMs: 0, gapMs: 1 } })).traffic).toEqual({ bucketWidthMs: 1, endMs: 0, buckets: [] });
     const idle = runScenario(stochasticFixture({ arrival: { kind: 'quantized_exponential', horizonMs: 1, ratePerSecond: 0.001 } }));
-    expect(idle.traffic).toEqual({ bucketWidthMs: 1, endMs: 1, buckets: [{ startMs: 0, endMs: 1, offered: 0, completed: 0, rejected: 0 }] });
+    expect(idle.traffic).toEqual({ bucketWidthMs: 1, endMs: 1, buckets: [{ startMs: 0, endMs: 1, offered: 0, completed: 0, rejected: 0, failed: 0 }] });
     const result = runScenario(fixture({ arrival: { horizonMs: 1_000_000_000, gapMs: 1_000_000_000 } }));
     expect(result.traffic.endMs).toBe(1_000_000_000);
     agrees(result);

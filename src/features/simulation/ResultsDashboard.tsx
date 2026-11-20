@@ -11,6 +11,7 @@ export function Outcomes({ result }: { result: RunResult }) {
   const values = [
     { label: 'Completed', value: result.completed, style: colors[0] },
     { label: 'Rejected', value: result.rejected, style: colors[1] },
+    ...(result.api.outage !== null || result.database.outage !== null ? [{ label: 'Failed', value: result.failed, style: 'outcome-failed' }] : []),
     { label: 'Unfinished', value: result.unfinished, style: colors[2] },
   ];
   const circumference = 2 * Math.PI * 42;
@@ -59,7 +60,7 @@ export function ResultsDashboard({ result }: { result: RunResult }) {
     <SystemModel result={result} />
     <section className="analytics-card utilization-card" aria-labelledby="utilization-heading">
       <div className="analytics-card-header"><div><span className="analytics-icon"><DashboardIcon name="server" /></span><h4 id="utilization-heading">Service utilization</h4></div><span>ARRIVAL WINDOW</span></div>
-      <div className="analytics-card-content"><p>Busy slot time / available slot time</p>
+      <div className="analytics-card-content"><p>Busy slot time / configured slot time</p>
         <MetricBar label="API server" value={api.utilization} display={api.utilization === null ? 'Not available' : percent(api.utilization)} scale={1} color="bar-api" />
         <MetricBar label="Database" value={database.utilization} display={database.utilization === null ? 'Not available' : percent(database.utilization)} scale={1} color="bar-database" />
         <p className="pressure-queues">Mean waiting: API {api.meanQueueLength === null ? 'Not available' : number(api.meanQueueLength)} · Database {database.meanQueueLength === null ? 'Not available' : number(database.meanQueueLength)}</p>

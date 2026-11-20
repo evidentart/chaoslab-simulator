@@ -25,9 +25,9 @@ jobs:
           - name: Unit Tests
             command: npm test
           - name: Simulation Invariants
-            command: node node_modules/vitest/vitest.mjs run --environment node tests/engine.test.ts tests/scheduler.test.ts -t 'conservation|bounds|FIFO|equal-time|budget'
+            command: node node_modules/vitest/vitest.mjs run --environment node tests/engine.test.ts tests/scheduler.test.ts tests/outages.test.ts -t 'conservation|bounds|FIFO|equal-time|budget|failure|outage|recovery|cutoff|cancels'
           - name: Deterministic Replay
-            command: node node_modules/vitest/vitest.mjs run --environment node tests/engine.test.ts tests/prng.test.ts -t 'replay|repeats|identical|reference vector|derived seeds|batch sizes'
+            command: node node_modules/vitest/vitest.mjs run --environment node tests/engine.test.ts tests/prng.test.ts tests/outages.test.ts -t 'replay|repeats|identical|reference vector|derived seeds|batch sizes|random draws'
           - name: Worker Tests
             command: node node_modules/vitest/vitest.mjs run --environment node tests/worker-runtime.test.ts tests/worker-client.test.ts tests/simulation-run.test.ts
           - name: Frontend Build

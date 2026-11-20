@@ -15,7 +15,7 @@ function phased(): ScenarioV2Config {
 }
 function surge(): ScenarioV2Config {
   const parsed = parseDraft(presetDraft('surge'));
-  if (!parsed.ok) throw new Error('Invalid Traffic surge preset');
+  if (!parsed.ok || parsed.config.modelVersion !== 2) throw new Error('Invalid Traffic surge preset');
   return parsed.config;
 }
 

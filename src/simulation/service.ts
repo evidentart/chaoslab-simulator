@@ -52,7 +52,7 @@ export class NumericAccumulator {
   }
 }
 
-export type Admission = 'started' | 'queued' | 'rejected';
+export type Admission = 'started' | 'queued' | 'rejected' | 'unavailable';
 
 export class ServiceState {
   readonly active = new Map<string, RequestRecord>();
@@ -65,12 +65,20 @@ export class ServiceState {
   private rejectedCount = 0;
   private peakActiveCount = 0;
   private peakWaitingCount = 0;
+  private down = false;
+  private failedAtMs: number | null = null;
+  private recoveredAtMs: number | null = null;
+  private downtimeMs = 0;
+  private failedActiveCount = 0;
+  private failedQueuedCount = 0;
+  private rejectedUnavailableCount = 0;
 
   constructor(
     readonly id: ServiceId,
     readonly capacity: number,
     readonly queueCapacity: number,
     private readonly horizonMs: number,
+    private readonly outageConfigured = false,
   ) {}
 
   get waitingCount(): number { return this.waiting.length; }
@@ -83,6 +91,7 @@ export class ServiceState {
     if (elapsed < 0) throw new Error('Service metrics moved backward');
     this.busySlotMs += this.activeCount * elapsed;
     this.queueLengthMs += this.waitingCount * elapsed;
+    if (this.down) this.downtimeMs += elapsed;
     if (!Number.isSafeInteger(this.busySlotMs) || !Number.isSafeInteger(this.queueLengthMs)) {
       throw new RangeError('Resource metric overflow');
     }
@@ -91,6 +100,11 @@ export class ServiceState {
 
   admit(request: RequestRecord, atMs: number): Admission {
     this.integrate(atMs);
+    if (this.down) {
+      this.rejectedCount++;
+      this.rejectedUnavailableCount++;
+      return 'unavailable';
+    }
     if (this.activeCount < this.capacity) {
       this.active.set(request.id, request);
       this.acceptedCount++;
@@ -106,6 +120,27 @@ export class ServiceState {
     }
     this.rejectedCount++;
     return 'rejected';
+  }
+
+  fail(atMs: number): readonly RequestRecord[] {
+    if (!this.outageConfigured || this.failedAtMs !== null || this.down) throw new Error('Invalid service failure');
+    this.integrate(atMs);
+    this.failedAtMs = atMs;
+    this.down = true;
+    // Map insertion order is service-start order; waiting work follows FIFO order.
+    const lost = [...this.active.values(), ...this.waiting.items()];
+    this.failedActiveCount += this.activeCount;
+    this.failedQueuedCount += this.waitingCount;
+    this.active.clear();
+    while (this.waiting.length > 0) this.waiting.shift();
+    return lost;
+  }
+
+  recover(atMs: number): void {
+    if (!this.down || this.failedAtMs === null || atMs <= this.failedAtMs) throw new Error('Invalid service recovery');
+    this.integrate(atMs);
+    this.recoveredAtMs = atMs;
+    this.down = false;
   }
 
   finish(request: RequestRecord, atMs: number, admittedAtMs: number | undefined): RequestRecord | undefined {
@@ -129,6 +164,14 @@ export class ServiceState {
     return {
       accepted: this.acceptedCount,
       rejected: this.rejectedCount,
+      failedActive: this.failedActiveCount,
+      failedQueued: this.failedQueuedCount,
+      rejectedUnavailable: this.rejectedUnavailableCount,
+      outage: this.outageConfigured ? {
+        failedAtMs: this.failedAtMs,
+        recoveredAtMs: this.recoveredAtMs,
+        windowDowntimeMs: fullWindow ? this.downtimeMs : null,
+      } : null,
       waitMs: this.waits.snapshot(),
       busySlotMs: fullWindow ? this.busySlotMs : null,
       queueLengthMs: fullWindow ? this.queueLengthMs : null,
@@ -140,6 +183,7 @@ export class ServiceState {
   }
 
   assertBounds(): void {
+    if (this.down && (this.activeCount !== 0 || this.waitingCount !== 0)) throw new Error('Unavailable service owns work');
     if (this.activeCount < 0 || this.activeCount > this.capacity || this.waitingCount < 0 || this.waitingCount > this.queueCapacity) {
       throw new Error(`${this.id} capacity or queue invariant violated`);
     }

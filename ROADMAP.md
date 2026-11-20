@@ -10,13 +10,14 @@ This roadmap describes implemented and planned capabilities, not delivery dates 
 - **Baseline browser runner:** responsive workbench, interactive fixed and stochastic scenarios, Worker execution, cancellation, Request Activity, Request Outcomes, Service Utilization, and detailed metrics, with headless Chrome checks. Broader accessibility verification remains open.
 - **Changing workloads and results hierarchy:** deterministic phased arrivals and a Traffic surge preset, four Request Activity chart types, compact KPIs and supporting model/utilization/outcome cards, with exact counts and deeper analysis retained in disclosures. Additional analysis opens for completed runs. This adds workload changes, not service failures or reliability policies.
 
+- **Deterministic service failure and recovery:** model version 3 implements one optional outage per service, loss of active/queued work, unavailable admission rejection, empty-capacity recovery, failed outcomes, and bounded observed-outage summaries. Existing no-outage scenarios retain their behavior; see ADR 0009 and the implementation evidence.
+
 ## Upcoming
 
 - **Web experience:** complete broader accessibility review, including documented native browser zoom observations and screen-reader testing. Chrome tests cover the production runner at both static base paths, keyboard interactions, and responsive layouts.
 
 ## Planned later
 
-- **Deterministic service failure and recovery:** planned; not implemented. Define separately versioned failure and recovery semantics before implementation.
 - **Scenario import/export and optional local persistence:** planned; not implemented. Add versioned scenario import/export and optional bounded browser storage separately from failure modeling.
 - Controlled scenario comparisons and experiment analysis after their model and measurement rules are specified.
 

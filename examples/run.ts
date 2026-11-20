@@ -30,4 +30,13 @@ const stochastic = runScenario({
   },
 });
 
-console.log(JSON.stringify({ fixed, stochastic }, null, 2));
+const outage = runScenario({
+  modelVersion: 3, seed: 1,
+  arrival: { kind: 'fixed', horizonMs: 10, gapMs: 2 },
+  api: { capacity: 1, queueCapacity: 2, duration: { kind: 'fixed', durationMs: 1 } },
+  database: { capacity: 1, queueCapacity: 2, duration: { kind: 'fixed', durationMs: 4 } },
+  outages: { api: null, database: { failureAtMs: 3, recoveryAtMs: 6 } },
+  limits: { maxDrainMs: 20, maxRequests: 100, maxProcessedEvents: 100, maxScheduledEvents: 100, maxPendingEvents: 100 },
+});
+
+console.log(JSON.stringify({ fixed, stochastic, outage }, null, 2));

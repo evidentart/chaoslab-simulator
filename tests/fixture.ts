@@ -1,4 +1,15 @@
-import type { ScenarioV1Config, ScenarioV2Config } from '../src/domain/config.js';
+import type { ScenarioV1Config, ScenarioV2Config, ScenarioV3Config } from '../src/domain/config.js';
+
+export function outageFixture(overrides: Partial<ScenarioV3Config> = {}): ScenarioV3Config {
+  return {
+    ...stochasticFixture(), modelVersion: 3,
+    arrival: { kind: 'fixed', horizonMs: 10, gapMs: 2 },
+    api: { capacity: 1, queueCapacity: 2, duration: { kind: 'fixed', durationMs: 1 } },
+    database: { capacity: 1, queueCapacity: 2, duration: { kind: 'fixed', durationMs: 4 } },
+    outages: { api: null, database: { failureAtMs: 3, recoveryAtMs: 6 } },
+    ...overrides,
+  };
+}
 
 export function fixture(overrides: Partial<ScenarioV1Config> = {}): ScenarioV1Config {
   const base: ScenarioV1Config = {

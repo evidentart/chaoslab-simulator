@@ -5,7 +5,7 @@ import logo from '../../docs/assets/chaoslab-logo.svg';
 import './styles.css';
 
 const stages = [
-  { number: '01', name: 'Traffic generator', label: 'Arrival stream', description: 'Generates requests with fixed gaps or quantized-exponential arrivals.' },
+  { number: '01', name: 'Traffic generator', label: 'Arrival stream', description: 'Generates requests with fixed, phased, or quantized-exponential arrivals.' },
   { number: '02', name: 'API server', label: 'First service', description: 'Admits requests into available slots or a bounded FIFO queue.' },
   { number: '03', name: 'Database', label: 'Second service', description: 'Processes admitted requests after the API stage, with its own slots and queue.' },
 ] as const;
@@ -34,7 +34,7 @@ function App() {
                   <div><p className="section-label">01 <span>/</span> SYSTEM MODEL</p><h2 id="architecture-title">The baseline request path</h2></div>
                   <span className="tag">FIXED TOPOLOGY <span aria-hidden="true">↗</span></span>
                 </div>
-                <p className="panel-intro">One route, two capacity-limited services. Requests complete or are rejected when a stage is full.</p>
+                <p className="panel-intro">One route, two capacity-limited services. Requests can complete, be rejected on admission, or fail during a scheduled outage.</p>
                 <ol className="stages">
                   {stages.map((stage, index) => (
                     <li className="stage" key={stage.number}>
@@ -50,10 +50,10 @@ function App() {
               <section className="panel concepts" aria-labelledby="concepts-title">
                 <div className="panel-heading"><div><p className="section-label">04 / MODEL NOTES</p><h2 id="concepts-title">How the simulation thinks</h2></div></div>
                 <div className="concept-grid">
-                  <article><span className="concept-icon" aria-hidden="true">◷</span><h3>Discrete events</h3><p>Logical time advances to the next arrival or service completion, independent of wall time.</p></article>
+                  <article><span className="concept-icon" aria-hidden="true">◷</span><h3>Discrete events</h3><p>Logical time advances to the next arrival, service completion, or scheduled outage boundary, independent of wall time.</p></article>
                   <article><span className="concept-icon" aria-hidden="true">≋</span><h3>Seeded replay</h3><p>The same configuration and seed reproduce outcomes in the same engine build and JavaScript environment.</p></article>
                   <article><span className="concept-icon" aria-hidden="true">⌁</span><h3>Bounded work</h3><p>Capacity, queues, execution budgets, and drain limits keep the model's boundaries explicit.</p></article>
-                  <article><span className="concept-icon" aria-hidden="true">∅</span><h3>Defined limitations</h3><p>No outages, network delay, or retries are modeled. The API slot is released at database handoff.</p></article>
+                  <article><span className="concept-icon" aria-hidden="true">∅</span><h3>Defined limitations</h3><p>Scheduled failures lose volatile work. No network delay or retries are modeled. The API slot is released at database handoff.</p></article>
                 </div>
               </section>
             </div>

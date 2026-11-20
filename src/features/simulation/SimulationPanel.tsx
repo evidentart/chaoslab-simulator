@@ -25,12 +25,14 @@ function NumericInput({ field, draft, errors, onChange, hint, decimal = false }:
   </div>;
 }
 
-function ServiceFields({ service, draft, errors, onChange, onKindChange }: {
+function ServiceFields({ service, draft, errors, onChange, onKindChange, onOutageChange }: {
   service: 'api' | 'database'; draft: Draft; errors: readonly FormError[];
   onChange: (field: NumericField, value: string) => void; onKindChange: (service: 'api' | 'database', value: DurationKind) => void;
+  onOutageChange: (service: 'api' | 'database', enabled: boolean) => void;
 }) {
   const api = service === 'api';
   const kind = api ? draft.apiDurationKind : draft.databaseDurationKind;
+  const outageEnabled = api ? draft.apiOutageEnabled : draft.databaseOutageEnabled;
   const field = (name: 'capacity' | 'queue' | 'duration' | 'min' | 'max'): NumericField => {
     const lookup = api
       ? { capacity: 'apiCapacity', queue: 'apiQueueCapacity', duration: 'apiDurationMs', min: 'apiMinMs', max: 'apiMaxMs' } as const
@@ -48,6 +50,16 @@ function ServiceFields({ service, draft, errors, onChange, onKindChange }: {
       {kind === 'fixed'
         ? <NumericInput field={field('duration')} draft={draft} errors={errors} onChange={onChange} hint="Milliseconds" />
         : <><NumericInput field={field('min')} draft={draft} errors={errors} onChange={onChange} hint="Milliseconds, inclusive" /><NumericInput field={field('max')} draft={draft} errors={errors} onChange={onChange} hint="Milliseconds, inclusive" /></>}
+    </div>
+    <div className="outage-controls">
+      <label className="outage-toggle"><input type="checkbox" checked={outageEnabled} onChange={(event) => onOutageChange(service, event.target.checked)} />Schedule {api ? 'API' : 'database'} outage</label>
+      {outageEnabled && <>
+        <p className="outage-policy">Failure loses active and queued work. New admissions are rejected until recovery. Times are absolute logical milliseconds; recovery must be within the horizon plus drain limit.</p>
+        <div className="form-grid">
+          <NumericInput field={api ? 'apiFailureAtMs' : 'databaseFailureAtMs'} draft={draft} errors={errors} onChange={onChange} hint="Milliseconds, inclusive" />
+          <NumericInput field={api ? 'apiRecoveryAtMs' : 'databaseRecoveryAtMs'} draft={draft} errors={errors} onChange={onChange} hint="Milliseconds, exclusive outage end" />
+        </div>
+      </>}
     </div>
   </fieldset>;
 }
@@ -86,6 +98,11 @@ export function SimulationPanel() {
     setDraft((current) => service === 'api' ? { ...current, apiDurationKind: value } : { ...current, databaseDurationKind: value });
     const durationFields = service === 'api' ? ['apiDurationMs', 'apiMinMs', 'apiMaxMs'] : ['databaseDurationMs', 'databaseMinMs', 'databaseMaxMs'];
     setErrors((current) => current.filter((error) => !durationFields.includes(error.field)));
+  };
+  const changeOutage = (service: 'api' | 'database', enabled: boolean) => {
+    setDraft((current) => service === 'api' ? { ...current, apiOutageEnabled: enabled } : { ...current, databaseOutageEnabled: enabled });
+    const fields = service === 'api' ? ['apiFailureAtMs', 'apiRecoveryAtMs'] : ['databaseFailureAtMs', 'databaseRecoveryAtMs'];
+    setErrors((current) => current.filter((error) => !fields.includes(error.field)));
   };
   const choosePreset = (value: Preset) => { setPreset(value); setDraft(presetDraft(value)); setErrors([]); };
   const changeArrivalKind = (kind: ArrivalKind) => {
@@ -131,8 +148,8 @@ export function SimulationPanel() {
           <div className="form-field"><label htmlFor="simulation-arrival-kind">Arrival distribution</label><select id="simulation-arrival-kind" aria-describedby="simulation-arrival-kind-hint" value={draft.arrivalKind} onChange={(event) => changeArrivalKind(event.target.value === 'fixed' ? 'fixed' : event.target.value === 'phased' ? 'phased' : 'quantized_exponential')}><option value="fixed">Fixed gap</option><option value="quantized_exponential">Quantized exponential</option><option value="phased">Traffic surge schedule</option></select><span className="field-hint" id="simulation-arrival-kind-hint">Exponential arrivals use a 1 ms grid. Surge phases use fixed gaps.</span></div>
           {draft.arrivalKind === 'phased' ? <p className="arrival-schedule-note">Fixed gaps by phase: 100 → 40 → 10 → 40 → 100 ms. Phase starts divide the horizon into fifths, rounded down, and reset the cadence. Minimum horizon: 5 ms.</p> : draft.arrivalKind === 'fixed' ? <NumericInput field="gapMs" draft={draft} errors={errors} onChange={editNumber} hint="Milliseconds between arrivals" /> : <NumericInput field="ratePerSecond" draft={draft} errors={errors} onChange={editNumber} hint="Requests/s, from 0.001 to 100" decimal />}
         </div></fieldset>
-        <ServiceFields service="api" draft={draft} errors={errors} onChange={editNumber} onKindChange={changeKind} />
-        <ServiceFields service="database" draft={draft} errors={errors} onChange={editNumber} onKindChange={changeKind} />
+        <ServiceFields service="api" draft={draft} errors={errors} onChange={editNumber} onKindChange={changeKind} onOutageChange={changeOutage} />
+        <ServiceFields service="database" draft={draft} errors={errors} onChange={editNumber} onKindChange={changeKind} onOutageChange={changeOutage} />
       </fieldset>
       <details className="safety-limits"><summary>Browser safety limits</summary><p>Each run allows up to {BROWSER_LIMITS.maxRequests.toLocaleString('en-US')} requests, {BROWSER_LIMITS.maxProcessedEvents.toLocaleString('en-US')} processed events, {BROWSER_LIMITS.maxScheduledEvents.toLocaleString('en-US')} scheduled events, {BROWSER_LIMITS.maxPendingEvents.toLocaleString('en-US')} pending events, and {BROWSER_LIMITS.maxDrainMs.toLocaleString('en-US')} ms of simulated drain. Hitting a limit can produce a partial result.</p></details>
       {errors.length > 0 && <div className="form-errors" role="alert"><strong>Check your configuration</strong><ul>{errors.map((error, index) => <li id={error.field === 'arrival' && errors.findIndex((item) => item.field === 'arrival') === index ? 'simulation-arrival-error' : undefined} key={`${error.field}-${index}`}>{error.field === 'arrival' ? 'Traffic' : fieldLabels[error.field]}: {error.message}</li>)}</ul></div>}

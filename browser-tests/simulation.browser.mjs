@@ -8,6 +8,83 @@ const surgeConfig = {
   limits: { maxDrainMs: 10000, maxProcessedEvents: 30000, maxScheduledEvents: 30000, maxPendingEvents: 2048, maxRequests: 10000 },
 };
 
+const outageConfig = {
+  modelVersion: 3, seed: 1, arrival: { kind: 'fixed', horizonMs: 10, gapMs: 2 },
+  api: { capacity: 1, queueCapacity: 2, duration: { kind: 'fixed', durationMs: 1 } },
+  database: { capacity: 1, queueCapacity: 2, duration: { kind: 'fixed', durationMs: 4 } },
+  outages: { api: null, database: { failureAtMs: 3, recoveryAtMs: 6 } },
+  limits: { ...surgeConfig.limits },
+};
+
+for (const base of ['/', '/chaoslab/']) {
+  test(`scheduled outage controls, outcomes and charts at ${base}`, async ({ page }) => {
+    const failures = [];
+    page.on('pageerror', (error) => failures.push(error.message));
+    await page.goto(base);
+    await page.getByLabel('Arrival gap', { exact: true }).fill('2');
+    await page.getByLabel('API queue size', { exact: true }).fill('2');
+    await page.getByLabel('API duration', { exact: true }).fill('1');
+    await page.getByLabel('Database queue size', { exact: true }).fill('2');
+    const toggle = page.getByRole('checkbox', { name: 'Schedule database outage' });
+    await toggle.focus(); await page.keyboard.press('Space');
+    const recovery = page.getByLabel('Database recovery time', { exact: true });
+    await recovery.fill('3');
+    await page.getByRole('button', { name: 'Start simulation' }).click();
+    await expect(recovery).toHaveAttribute('aria-invalid', 'true');
+    await expect(recovery).toHaveAttribute('aria-describedby', /simulation-databaseRecoveryAtMs-error/);
+    await expect(page.getByRole('alert')).toContainText('Recovery must be after failure');
+    await recovery.fill('6');
+    await page.getByRole('button', { name: 'Start simulation' }).click();
+    await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
+    await expect(page.locator('.accounting')).toHaveText('Offered = completed + rejected + failed + unfinished: 5 = 2 + 2 + 1 + 0');
+    await expect(page.locator('.outage-summary')).toContainText('Failure observed at 3 ms; recovery observed at 6 ms');
+    await expect(page.locator('.outage-summary')).toContainText('Lost active 1, queued 0; unavailable rejections 2.');
+    const outcomes = page.locator('.results-supporting .outcome-list');
+    await expect(outcomes.locator('li.failed')).toContainText('1');
+    for (const [view, selector] of [['counts', '.activity-cell.traffic-failed'], ['bars', '.activity-bar.traffic-failed']]) {
+      await page.getByLabel('Chart type').selectOption(view);
+      expect(await page.locator(selector).evaluateAll((items) => items.reduce((sum, el) => sum + Number(el.getAttribute('data-count')), 0))).toBe(1);
+    }
+    await page.getByLabel('Chart type').selectOption('rate');
+    await page.getByLabel('Show series').selectOption('failed');
+    expect(await page.locator('.traffic-failed .activity-point').evaluateAll((items) => items.some((el) => Number(el.getAttribute('data-count')) > 0))).toBe(true);
+    await page.locator('.traffic-inspection-disclosure > summary').click();
+    await expect(page.getByRole('slider', { name: /Inspect rate window/ })).toHaveAttribute('aria-valuetext', /Failed/);
+    await page.getByText(/^Traffic data table/).click();
+    await expect(page.getByRole('columnheader', { name: 'Failed', exact: true })).toBeVisible();
+    const failedCounts = await page.locator('.traffic-data tbody tr').evaluateAll((rows) => rows.reduce((sum, row) => sum + Number(row.lastElementChild.textContent.replaceAll(',', '')), 0));
+    expect(failedCounts).toBe(1);
+    await page.getByLabel('Chart type').selectOption('pie');
+    await expect(page.locator('.activity-pie li.failed')).toContainText('20%');
+    for (const width of [320, 768, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    }
+    await page.getByLabel('Database failure time', { exact: true }).fill('4');
+    await expect(page.getByText('Previous run', { exact: false })).toBeVisible();
+    await expect(page.locator('.outage-summary')).toContainText('Failure observed at 3 ms');
+    await page.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(toggle).not.toBeChecked();
+    await expect(recovery).toHaveCount(0);
+    expect(failures).toEqual([]);
+  });
+}
+
+test('outage errors preserve independent feedback and presets clear outages', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('checkbox', { name: 'Schedule API outage' }).check();
+  await page.getByRole('checkbox', { name: 'Schedule database outage' }).check();
+  await page.getByLabel('Database recovery time', { exact: true }).fill('10011');
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await expect(page.getByLabel('Database recovery time', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+  await page.getByLabel('Database failure time', { exact: true }).fill('4');
+  await expect(page.getByLabel('Database recovery time', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+  await page.getByLabel('Starting preset').selectOption('surge');
+  await expect(page.getByRole('checkbox', { name: 'Schedule API outage' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Schedule database outage' })).not.toBeChecked();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 for (const base of ['/', '/chaoslab/']) {
   test(`production runner completes and cancels with a native Worker at ${base}`, async ({ page }) => {
     const failures = [];
@@ -69,6 +146,9 @@ test('native Worker results match the direct engine in Chrome', async ({ page })
   const workerUrl = (await workerEvent).url();
   await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
   const scenarios = [
+    outageConfig,
+    { ...outageConfig, outages: { api: { failureAtMs: 3, recoveryAtMs: 6 }, database: { failureAtMs: 3, recoveryAtMs: 6 } } },
+    { ...outageConfig, arrival: { kind: 'quantized_exponential', horizonMs: 500, ratePerSecond: 100 }, outages: { api: { failureAtMs: 100, recoveryAtMs: 200 }, database: { failureAtMs: 150, recoveryAtMs: 250 } } },
     surgeConfig,
     { modelVersion: 1, seed: 1, arrival: { horizonMs: 20, gapMs: 3 }, api: { capacity: 1, queueCapacity: 1, durationMs: 2 }, database: { capacity: 1, queueCapacity: 1, durationMs: 4 }, limits: { maxDrainMs: 100, maxProcessedEvents: 1000, maxScheduledEvents: 1000, maxPendingEvents: 100, maxRequests: 100 } },
     { modelVersion: 2, seed: 42, arrival: { kind: 'quantized_exponential', horizonMs: 500, ratePerSecond: 20 }, api: { capacity: 1, queueCapacity: 2, duration: { kind: 'discrete_uniform', minMs: 2, maxMs: 5 } }, database: { capacity: 1, queueCapacity: 2, duration: { kind: 'discrete_uniform', minMs: 3, maxMs: 7 } }, limits: { maxDrainMs: 1000, maxProcessedEvents: 1000, maxScheduledEvents: 1000, maxPendingEvents: 1000, maxRequests: 1000 } },

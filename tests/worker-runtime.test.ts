@@ -4,7 +4,7 @@ import { PROTOCOL_VERSION, requestSchema, responseSchema, type WorkerRequest, ty
 import { SimulationEngine, runScenario } from '../src/simulation/engine.js';
 import { XorShift32 } from '../src/simulation/prng.js';
 import { WorkerRuntime, type WorkerScheduler } from '../src/infrastructure/worker/runtime.js';
-import { fixture, stochasticFixture } from './fixture.js';
+import { fixture, outageFixture, stochasticFixture } from './fixture.js';
 
 class Scheduler implements WorkerScheduler {
   private next = 1;
@@ -28,6 +28,28 @@ function harness() {
 }
 
 describe('worker protocol', () => {
+  it('rejects inconsistent failure totals, outage observations, and downtime', () => {
+    const result = runScenario(outageFixture());
+    const response = { protocolVersion: 1, runId: 1, type: 'finished', result };
+    expect(responseSchema.safeParse(response).success).toBe(true);
+    const invalid = [
+      { ...result, failed: result.failed + 1 },
+      { ...result, failureFraction: 0 },
+      { ...result, database: { ...result.database, failedActive: 0 } },
+      { ...result, database: { ...result.database, rejectedUnavailable: result.database.rejected + 1 } },
+      { ...result, database: { ...result.database, outage: null } },
+      { ...result, database: { ...result.database, outage: { ...result.database.outage, failedAtMs: 4 } } },
+      { ...result, database: { ...result.database, outage: { ...result.database.outage, recoveredAtMs: null } } },
+      { ...result, database: { ...result.database, outage: { ...result.database.outage, windowDowntimeMs: 4 } } },
+      { ...result, api: { ...result.api, outage: { failedAtMs: 0, recoveredAtMs: 1, windowDowntimeMs: 1 } } },
+      { ...result, traffic: { ...result.traffic, buckets: result.traffic.buckets.map((b) => ({ ...b, failed: 0 })) } },
+    ];
+    for (const candidate of invalid) expect(responseSchema.safeParse({ ...response, result: candidate }).success).toBe(false);
+    const engine = new SimulationEngine(outageFixture()); engine.cancel();
+    const partial = engine.result();
+    expect(responseSchema.safeParse({ ...response, result: { ...partial, database: { ...partial.database,
+      outage: { failedAtMs: 3, recoveredAtMs: 6, windowDowntimeMs: null } } } }).success).toBe(false);
+  });
   it('accepts fixed and stochastic scenarios and rejects malformed or unsupported messages', () => {
     expect(requestSchema.safeParse(start(fixture())).success).toBe(true);
     expect(requestSchema.safeParse(start(stochasticFixture())).success).toBe(true);
@@ -59,7 +81,10 @@ describe('worker protocol', () => {
 });
 
 describe('scheduled worker runtime', () => {
-  it.each([fixture(), stochasticFixture(), stochasticFixture({ arrival: { kind: 'phased', horizonMs: 100, phases: [{ startMs: 0, gapMs: 10 }, { startMs: 40, gapMs: 1 }, { startMs: 70, gapMs: 20 }] } }), fixture({ arrival: { horizonMs: 0, gapMs: 1 } })])('matches the direct engine and repeats exactly', (config) => {
+  it.each([fixture(), stochasticFixture(), stochasticFixture({ arrival: { kind: 'phased', horizonMs: 100, phases: [{ startMs: 0, gapMs: 10 }, { startMs: 40, gapMs: 1 }, { startMs: 70, gapMs: 20 }] } }), fixture({ arrival: { horizonMs: 0, gapMs: 1 } }),
+    outageFixture(), outageFixture({ outages: { api: { failureAtMs: 3, recoveryAtMs: 6 }, database: { failureAtMs: 3, recoveryAtMs: 6 } } }),
+    outageFixture({ ...stochasticFixture(), modelVersion: 3, outages: { api: { failureAtMs: 50, recoveryAtMs: 100 }, database: null } }),
+  ])('matches the direct engine and repeats exactly', (config) => {
     const execute = () => {
       const { scheduler, runtime, messages } = harness();
       runtime.receive(start(config));
@@ -72,6 +97,27 @@ describe('scheduled worker runtime', () => {
     };
     expect(execute()).toEqual(runScenario(config));
     expect(execute()).toEqual(execute());
+  });
+
+  it('cancels an outage run between chunks with the direct engine partial result', () => {
+    const config = outageFixture({ arrival: { kind: 'fixed', horizonMs: 1000, gapMs: 1 },
+      outages: { api: null, database: { failureAtMs: 10, recoveryAtMs: 900 } } });
+    const engine = new SimulationEngine(config); engine.step(256); engine.cancel();
+    expect(engine.result().failed).toBeGreaterThan(0);
+    expect(engine.result().database.outage?.recoveredAtMs).toBeNull();
+    const { runtime, scheduler, messages } = harness();
+    runtime.receive(start(config)); scheduler.tick(); runtime.receive(cancel());
+    expect(messages.at(-1)).toEqual({ protocolVersion: 1, runId: 1, type: 'finished', result: engine.result() });
+    expect(responseSchema.safeParse(messages.at(-1)).success).toBe(true);
+    expect(scheduler.tasks.size).toBe(0);
+  });
+
+  it.each(['maxPendingEvents', 'maxScheduledEvents', 'maxProcessedEvents', 'maxRequests'] as const)('preserves %s for outage runs', (limit) => {
+    const config = outageFixture(); config.limits[limit] = 1;
+    const { runtime, scheduler, messages } = harness();
+    runtime.receive(start(config)); scheduler.drain();
+    expect(messages.at(-1)).toEqual({ protocolVersion: 1, runId: 1, type: 'finished', result: runScenario(config) });
+    expect(responseSchema.safeParse(messages.at(-1)).success).toBe(true);
   });
 
   it.each([

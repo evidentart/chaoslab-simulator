@@ -1,6 +1,6 @@
 import type { RunResult, TrafficBucket } from '../../domain/types.js';
 
-type TrafficCounts = Pick<TrafficBucket, 'offered' | 'completed' | 'rejected'>;
+type TrafficCounts = Pick<TrafficBucket, 'offered' | 'completed' | 'rejected' | 'failed'>;
 
 export interface TrafficRateWindow extends TrafficBucket {
   readonly sourceStartIndex: number;
@@ -37,11 +37,12 @@ export function trafficPresentation(result: RunResult) {
       const first = sourceBuckets[start];
       const last = sourceBuckets[end - 1];
       if (!first || !last) throw new Error('Missing traffic window boundary');
-      const counts = { offered: 0, completed: 0, rejected: 0 };
+      const counts = { offered: 0, completed: 0, rejected: 0, failed: 0 };
       for (const bucket of sourceBuckets.slice(start, end)) {
         counts.offered += bucket.offered;
         counts.completed += bucket.completed;
         counts.rejected += bucket.rejected;
+        counts.failed += bucket.failed;
       }
       const durationMs = last.endMs - first.startMs;
       rateWindows.push({
@@ -51,6 +52,7 @@ export function trafficPresentation(result: RunResult) {
           offered: counts.offered * 1000 / durationMs,
           completed: counts.completed * 1000 / durationMs,
           rejected: counts.rejected * 1000 / durationMs,
+          failed: counts.failed * 1000 / durationMs,
         },
       });
     }

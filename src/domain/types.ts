@@ -1,8 +1,8 @@
 import type { ScenarioConfig } from './config.js';
 
 export type ServiceId = 'api' | 'database';
-export type RequestState = 'created' | 'queued_api' | 'running_api' | 'queued_db' | 'running_db' | 'completed' | 'rejected';
-export type TerminalReason = 'completed' | 'api_queue_full' | 'database_queue_full';
+export type RequestState = 'created' | 'queued_api' | 'running_api' | 'queued_db' | 'running_db' | 'completed' | 'rejected' | 'failed';
+export type TerminalReason = 'completed' | 'api_queue_full' | 'database_queue_full' | 'api_unavailable' | 'database_unavailable' | 'api_service_failure' | 'database_service_failure';
 
 export interface RequestRecord {
   readonly id: string;
@@ -19,10 +19,12 @@ interface EventBase {
 }
 export type Event =
   | (EventBase & { readonly kind: 'request_arrival' })
-  | (EventBase & { readonly kind: 'service_completion'; readonly serviceId: ServiceId; readonly requestId: string });
+  | (EventBase & { readonly kind: 'service_completion'; readonly serviceId: ServiceId; readonly requestId: string })
+  | (EventBase & { readonly kind: 'service_failure' | 'service_recovery'; readonly serviceId: ServiceId });
 export type EventDraft =
   | { readonly kind: 'request_arrival'; readonly atMs: number }
-  | { readonly kind: 'service_completion'; readonly atMs: number; readonly serviceId: ServiceId; readonly requestId: string };
+  | { readonly kind: 'service_completion'; readonly atMs: number; readonly serviceId: ServiceId; readonly requestId: string }
+  | { readonly kind: 'service_failure' | 'service_recovery'; readonly atMs: number; readonly serviceId: ServiceId };
 
 export type StopReason = 'cancelled' | 'drain_limit' | 'max_processed_events' | 'max_scheduled_events' | 'max_pending_events' | 'max_requests' | 'sampling_limit';
 export type RunStatus = 'complete' | 'truncated' | 'cancelled';
@@ -38,6 +40,14 @@ export interface NumericSummary {
 export interface ServiceResult {
   readonly accepted: number;
   readonly rejected: number;
+  readonly failedActive: number;
+  readonly failedQueued: number;
+  readonly rejectedUnavailable: number;
+  readonly outage: {
+    readonly failedAtMs: number | null;
+    readonly recoveredAtMs: number | null;
+    readonly windowDowntimeMs: number | null;
+  } | null;
   readonly waitMs: NumericSummary;
   readonly busySlotMs: number | null;
   readonly queueLengthMs: number | null;
@@ -63,6 +73,7 @@ export interface TrafficBucket {
   readonly offered: number;
   readonly completed: number;
   readonly rejected: number;
+  readonly failed: number;
 }
 
 export interface TrafficTimeline {
@@ -89,6 +100,8 @@ export interface RunResult {
   readonly completedWithinWindow: number;
   readonly completionFraction: number | null;
   readonly rejectionFraction: number | null;
+  readonly failed: number;
+  readonly failureFraction: number | null;
   readonly windowThroughputPerSecond: number | null;
   readonly latencyMs: NumericSummary;
   readonly api: ServiceResult;

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-export const ENGINE_VERSION = 'm2.2.0';
-export const MODEL_VERSION = 2;
+export const ENGINE_VERSION = 'm3.0.0';
+export const MODEL_VERSION = 3;
 
 const positiveInt = (max: number) => z.number().int().min(1).max(max);
 const nonnegativeInt = (max: number) => z.number().int().min(0).max(max);
@@ -67,7 +67,7 @@ const arrivalSchema = z.discriminatedUnion('kind', [
 ]);
 
 const scenarioV2Schema = z.strictObject({
-  modelVersion: z.literal(MODEL_VERSION),
+  modelVersion: z.literal(2),
   seed: positiveInt(0xffff_ffff),
   arrival: arrivalSchema,
   api: variableServiceSchema,
@@ -75,7 +75,16 @@ const scenarioV2Schema = z.strictObject({
   limits: limitsSchema,
 });
 
-export const scenarioSchema = z.discriminatedUnion('modelVersion', [legacyScenarioSchema, scenarioV2Schema]).superRefine((config, context) => {
+const outageSchema = z.strictObject({
+  failureAtMs: nonnegativeInt(2_000_000_000),
+  recoveryAtMs: nonnegativeInt(2_000_000_000),
+});
+const scenarioV3Schema = scenarioV2Schema.extend({
+  modelVersion: z.literal(MODEL_VERSION),
+  outages: z.strictObject({ api: outageSchema.nullable(), database: outageSchema.nullable() }),
+});
+
+export const scenarioSchema = z.discriminatedUnion('modelVersion', [legacyScenarioSchema, scenarioV2Schema, scenarioV3Schema]).superRefine((config, context) => {
   const arrival = config.arrival;
   let estimate: number;
   if (config.modelVersion === 1) {
@@ -98,11 +107,24 @@ export const scenarioSchema = z.discriminatedUnion('modelVersion', [legacyScenar
   if (!Number.isSafeInteger(arrival.horizonMs + config.limits.maxDrainMs)) {
     context.addIssue({ code: 'custom', path: ['limits', 'maxDrainMs'], message: 'Drain cutoff must be a safe integer' });
   }
+  if (config.modelVersion === 3) {
+    for (const service of ['api', 'database'] as const) {
+      const outage = config.outages[service];
+      if (outage === null) continue;
+      if (outage.recoveryAtMs <= outage.failureAtMs) {
+        context.addIssue({ code: 'custom', path: ['outages', service, 'recoveryAtMs'], message: 'Recovery must be after failure' });
+      }
+      if (outage.recoveryAtMs > arrival.horizonMs + config.limits.maxDrainMs) {
+        context.addIssue({ code: 'custom', path: ['outages', service, 'recoveryAtMs'], message: 'Recovery must be within the horizon plus drain limit' });
+      }
+    }
+  }
 });
 
 export type ScenarioConfig = z.infer<typeof scenarioSchema>;
 export type ScenarioV1Config = Extract<ScenarioConfig, { modelVersion: 1 }>;
 export type ScenarioV2Config = Extract<ScenarioConfig, { modelVersion: 2 }>;
+export type ScenarioV3Config = Extract<ScenarioConfig, { modelVersion: 3 }>;
 
 export function parseScenario(input: unknown): ScenarioConfig {
   return scenarioSchema.parse(input);

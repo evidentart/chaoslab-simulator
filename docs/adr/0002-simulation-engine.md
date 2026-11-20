@@ -10,6 +10,10 @@ Traffic, queueing, service completion, and later outages are changes at discrete
 
 ## Decision
 
+Model version 3 service failure/recovery, completion cancellation, and outage tie
+construction are specified by [ADR 0009](0009-service-outages.md). The scheduler's
+timestamp/insertion-sequence ordering remains unchanged.
+
 Use a single-threaded logical event loop with an integer-millisecond clock and a binary min-heap keyed by `(timestamp, insertion sequence)`. Typed handlers update request and service state atomically, schedule future events, and update metric accumulators. Use a specified seeded integer PRNG for stochastic options; fixed baseline inputs use no random draws. Enforce positive delays, safe-integer time arithmetic, queue/capacity limits, event/request/memory budgets, a drain cutoff, and cooperative cancellation between steps. The exact baseline semantics are in SIMULATION_MODELS.md.
 
 Run the engine independently of React and browser APIs. The Worker runs chunks of the same engine and transports progress and results; Worker scheduling must not change model output.

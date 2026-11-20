@@ -1,7 +1,7 @@
 import { MAX_TRAFFIC_BUCKETS, type TrafficTimeline } from '../domain/types.js';
 
-type Counts = { offered: number; completed: number; rejected: number };
-const empty = (): Counts => ({ offered: 0, completed: 0, rejected: 0 });
+type Counts = { offered: number; completed: number; rejected: number; failed: number };
+const empty = (): Counts => ({ offered: 0, completed: 0, rejected: 0, failed: 0 });
 
 /** Aligned dyadic buckets: merging sums counts, never samples or retains events. */
 export class TrafficAccumulator {
@@ -16,7 +16,7 @@ export class TrafficAccumulator {
         const left = this.counts[i];
         const right = this.counts[i + 1];
         if (!left) throw new Error('Missing traffic bucket');
-        merged.push({ offered: left.offered + (right?.offered ?? 0), completed: left.completed + (right?.completed ?? 0), rejected: left.rejected + (right?.rejected ?? 0) });
+        merged.push({ offered: left.offered + (right?.offered ?? 0), completed: left.completed + (right?.completed ?? 0), rejected: left.rejected + (right?.rejected ?? 0), failed: left.failed + (right?.failed ?? 0) });
       }
       this.counts = merged;
       this.width *= 2;

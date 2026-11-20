@@ -12,7 +12,7 @@
 
 ChaosLab is a free, open-source, browser-side distributed-systems simulator for exploring how traffic, service capacity, and bounded queues affect request outcomes. It can be hosted as static files and runs locally without required accounts, a backend, paid services, or API keys. It does not access real infrastructure.
 
-**Current status:** Run a traffic generator → API server → database model with fixed, stochastic, or phased traffic in the browser or from Node.js. Playwright covers the production browser flow in Chrome and Edge; broader accessibility review remains open. All results are **simulated**, not measurements of real systems.
+**Current status:** Run a traffic generator → API server → database model with fixed, stochastic, or phased traffic and optional scheduled service outages in the browser or from Node.js. Playwright covers the production browser flow in Chrome and Edge; broader accessibility review remains open. All results are **simulated**, not measurements of real systems.
 
 ## Features
 
@@ -20,13 +20,16 @@ Available today:
 
 - A deterministic, integer-millisecond event scheduler with stable ordering for events at the same time.
 - A two-stage request lifecycle with service capacity, bounded FIFO queues, completion, and rejection.
+- One optional scheduled API outage and database outage. Failure loses active and queued work; admissions while down are rejected; recovery restores empty capacity. Results distinguish failed requests, unavailable admissions, observed recovery, and arrival-window downtime. Version 3 defines these semantics; versions 1 and 2 remain supported.
 - Fixed traffic and service times, quantized-exponential arrivals and discrete-uniform service times using seeded random streams, and deterministic phased fixed-gap arrivals. Version 1 fixed scenarios remain supported.
 - Validated configuration, execution budgets, drain limits, and labeled partial results for truncation or cancellation.
 - Event-derived request, latency, throughput, utilization, and queue-length summaries, with Node-based model tests and runnable examples.
 - A responsive browser workbench with Fixed workload, Stochastic workload, and Traffic surge presets, editable configuration, cancellation, and simulated results. Traffic surge varies arrivals across five phases (10 → 25 → 100 → 25 → 10 requests/s nominally) against a bounded database queue, producing real overload and recovery.
 - A results dashboard with compact KPIs, Request Activity, and supporting System Model, Service Utilization, and Request Outcomes cards. Fixed traffic defaults to Activity heatmap; stochastic and phased traffic default to Rate trend. All workloads also offer Interval counts and Pie chart, and explicit chart selection persists across runs in the page session. Heatmap intensity is relative to each series, and rates use exact counts over whole source buckets. Connections are visual guides. At most 24 rate windows are plotted; all 128 or fewer source buckets remain available through keyboard inspection and the exact table. Drain events are included; partial runs exclude their incomplete final source bucket from rates.
 
-Planned separately are scenario persistence and export, and an explicitly specified failure model. Retries, circuit breakers, load balancing, and richer topologies are exploratory; they are not implemented. See the [roadmap](ROADMAP.md).
+Planned separately are scenario persistence and export. Retries, circuit breakers, load balancing, and richer topologies are exploratory; they are not implemented. See the [roadmap](ROADMAP.md).
+
+Enable **Schedule API outage** or **Schedule database outage** within a service's controls to set absolute integer failure/recovery times. Require `0 <= failure < recovery <= horizon + drain`. A failure wins a tied completion; recovery precedes tied admission. All scheduled boundaries run before natural completion. Reset or choosing a preset disables outages. The outcome pie and exact activity views include a separate Failed category when an outage is configured. These are simulated volatile-work failures, not durable database crash recovery.
 
 ## Getting started
 
@@ -37,7 +40,7 @@ npm ci
 npm run demo
 ```
 
-The demo builds the TypeScript project and prints JSON results for fixed and stochastic scenarios from [examples/run.ts](examples/run.ts). It simulates the model locally and does not contact infrastructure.
+The demo builds the TypeScript project and prints JSON results for fixed, stochastic, and scheduled-outage scenarios from [examples/run.ts](examples/run.ts). It simulates the model locally and does not contact infrastructure.
 
 To view the browser runner locally:
 
@@ -45,7 +48,7 @@ To view the browser runner locally:
 npm run dev
 ```
 
-Open the local address printed by Vite, choose a preset, and select **Start simulation**. Enter integer fields using whole-number digits. **Show field guidance** reveals input hints; configuration can be collapsed and reopened. Use **Chart type** to choose Rate trend, Interval counts, Activity heatmap, or Pie chart. The pie uses completed, rejected, and unfinished requests as mutually exclusive parts of the offered cohort. **Additional analysis** opens by default for completed runs and can be collapsed. Expand **Traffic inspection** below the analysis cards for keyboard rate-window and source-bucket selectors, the chart explanation, and the exact-data table. Configuration and results remain in the page's memory. The production build uses `npm run build:frontend`; building or running locally does not deploy the site.
+Open the local address printed by Vite, choose a preset, and select **Start simulation**. Enter integer fields using whole-number digits. **Show field guidance** reveals input hints; configuration can be collapsed and reopened. Use **Chart type** to choose Rate trend, Interval counts, Activity heatmap, or Pie chart. The pie uses completed, rejected, failed (when outages are configured), and unfinished requests as mutually exclusive parts of the offered cohort. **Additional analysis** opens by default for completed runs and can be collapsed. Expand **Traffic inspection** below the analysis cards for keyboard rate-window and source-bucket selectors, the chart explanation, and the exact-data table. Configuration and results remain in the page's memory. The production build uses `npm run build:frontend`; building or running locally does not deploy the site.
 
 Run the project checks with:
 
@@ -67,7 +70,7 @@ Traffic generator → API server → database → completed
                         └─ rejection ┴─ rejection
 ```
 
-The scheduler processes arrivals and service completions from a min-heap ordered by logical timestamp and insertion sequence. Each service has a fixed number of parallel slots and a bounded FIFO waiting queue; an arrival to a full stage is rejected. The API slot is released when the request is handed to the database, so this model does not represent an API thread blocked on a database call.
+The scheduler processes arrivals, service completions, and configured outage boundaries from a min-heap ordered by logical timestamp and insertion sequence. Each service has a fixed number of parallel slots and a bounded FIFO waiting queue; an arrival to a full stage is rejected. The API slot is released when the request is handed to the database, so this model does not represent an API thread blocked on a database call.
 
 The engine is independent of browser APIs and presentation code. Its validated scenario, request states, seeded xorshift32 streams, and event handlers determine the results. See [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries and [SIMULATION_MODELS.md](SIMULATION_MODELS.md) for exact behavior.
 
@@ -75,13 +78,13 @@ The engine is independent of browser APIs and presentation code. Its validated s
 
 Logical time advances in integer milliseconds, independently of wall time. Within the same engine build and JavaScript environment, the same normalized configuration and seed reproduce event order and results across step sizes; stochastic sampling does not promise bit-identical results across different runtimes. Events at the same timestamp run in the order they were scheduled.
 
-Metrics are computed from simulation events, with defined measurement windows and unfinished-request accounting. Runs can drain after the arrival window or end with a labeled partial result when cancelled or limited. The stochastic arrival model approximates Poisson traffic on a millisecond grid; it is not an exact continuous process. The baseline does not model outages, network delay, or retries, and does not report latency percentiles. These choices and metric definitions are documented in [SIMULATION_MODELS.md](SIMULATION_MODELS.md).
+Metrics are computed from simulation events, with defined measurement windows and unfinished-request accounting. Runs can drain after the arrival window or end with a labeled partial result when cancelled or limited. The stochastic arrival model approximates Poisson traffic on a millisecond grid; it is not an exact continuous process. Version 3 adds one optional volatile-work outage per service; the model has no network delay or retries and does not report latency percentiles. These choices and metric definitions are documented in [SIMULATION_MODELS.md](SIMULATION_MODELS.md).
 
 The browser runner caps each run at 10,000 requests, 30,000 processed and scheduled events each, 2,048 pending events, and 10,000 ms of simulated drain. These count limits are conservative starting values, not measured memory guarantees. An unresponsive Worker may be terminated by a wall-clock watchdog with no final result. The runner has no Pause, Resume, or Step controls.
 
 ## Roadmap
 
-The baseline engine, browser runner, and results dashboard are implemented. Broader accessibility review remains open. Service failure and recovery, scenario import/export, and optional local persistence are planned; retries, circuit breakers, and richer topologies remain exploratory. See [ROADMAP.md](ROADMAP.md).
+The baseline engine, browser runner, and results dashboard are implemented. Broader accessibility review remains open. Scheduled service failure and recovery is implemented; scenario import/export and optional local persistence are planned; retries, circuit breakers, and richer topologies remain exploratory. See [ROADMAP.md](ROADMAP.md).
 
 ## Documentation
 

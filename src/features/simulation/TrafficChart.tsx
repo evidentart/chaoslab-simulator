@@ -3,21 +3,25 @@ import type { RunResult, TrafficBucket } from '../../domain/types.js';
 import { trafficPresentation, trafficScale, type TrafficRateWindow } from './trafficPresentation.js';
 import { Outcomes } from './ResultsDashboard.js';
 
-const series = [
+const allSeries = [
   { key: 'offered', label: 'Offered', style: 'traffic-offered' },
   { key: 'completed', label: 'Completed', style: 'traffic-completed' },
   { key: 'rejected', label: 'Rejected', style: 'traffic-rejected' },
+  { key: 'failed', label: 'Failed', style: 'traffic-failed' },
 ] as const;
-type SeriesKey = typeof series[number]['key'];
+type Series = typeof allSeries[number];
+type SeriesKey = Series['key'];
 export type ChartView = 'rate' | 'counts' | 'bars' | 'pie';
 type Inspection = 'rate' | 'source' | null;
 const integer = (n: number) => n.toLocaleString('en-US');
 const number = (n: number) => new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 }).format(n);
 const interval = (b: TrafficBucket) => `[${integer(b.startMs)}, ${integer(b.endMs)}) ms`;
-const description = (b: TrafficBucket) => `${interval(b)}: Offered ${integer(b.offered)}, Completed ${integer(b.completed)}, Rejected ${integer(b.rejected)}`;
-const rateDescription = (w: TrafficRateWindow) => `${interval(w)}, ${integer(w.durationMs)} ms: ${series.map((s) => `${s.label} ${number(w.rates[s.key])} requests/s (${integer(w[s.key])} requests)`).join(', ')}`;
+const description = (b: TrafficBucket, series: readonly Series[]) => `${interval(b)}: ${series.map((s) => `${s.label} ${integer(b[s.key])}`).join(', ')}`;
+const rateDescription = (w: TrafficRateWindow, series: readonly Series[]) => `${interval(w)}, ${integer(w.durationMs)} ms: ${series.map((s) => `${s.label} ${number(w.rates[s.key])} requests/s (${integer(w[s.key])} requests)`).join(', ')}`;
 
 export function TrafficChart({ result, children, preferredView, onViewChange }: { result: RunResult; children?: ReactNode; preferredView?: ChartView | null | undefined; onViewChange?: ((view: ChartView) => void) | undefined }) {
+  const hasOutages = result.api.outage !== null || result.database.outage !== null;
+  const series = allSeries.filter((s) => s.key !== 'failed' || hasOutages);
   const id = useId();
   const [view, setView] = useState<ChartView>(() => preferredView ?? ('kind' in result.config.arrival && result.config.arrival.kind !== 'fixed' ? 'rate' : 'counts'));
   const [selected, setSelected] = useState(0);
@@ -99,7 +103,7 @@ export function TrafficChart({ result, children, preferredView, onViewChange }: 
         <div className="activity-intro">
           <p className="traffic-subtitle">{view === 'rate' ? `Observed rates · up to ${integer(nominalWindowMs ?? 0)} ms / window` : view === 'pie' ? 'Observed outcomes · offered cohort' : `Exact source intervals · up to ${integer(bucketWidthMs)} ms`}</p>
           <div className="activity-controls">
-            {view !== 'pie' && <label className="activity-filter">Show series <select value={shown} onChange={(event) => { const value = event.target.value; if (value === 'all' || value === 'offered' || value === 'completed' || value === 'rejected') setShown(value); }}><option value="all">All</option>{series.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>}
+            {view !== 'pie' && <label className="activity-filter">Show series <select value={shown} onChange={(event) => { const value = event.target.value; if (value === 'all' || value === 'offered' || value === 'completed' || value === 'rejected' || value === 'failed') setShown(value); }}><option value="all">All</option>{series.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>}
           </div>
         </div>
         {view !== 'pie' && <div className={view === 'counts' ? 'activity-summary' : undefined}>
@@ -113,7 +117,7 @@ export function TrafficChart({ result, children, preferredView, onViewChange }: 
         {view === 'pie' ? <div className="activity-pie"><Outcomes result={result} /></div> : hasChart ? <figure className="traffic-figure">
           <div className="activity-axis-title">{view === 'rate' ? 'REQUESTS / SECOND' : view === 'bars' ? 'REQUESTS / INTERVAL' : 'SOURCE BUCKET ACTIVITY'}</div>
           <div className="activity-chart-grid">
-            <div className="activity-y-labels" aria-hidden="true">{view !== 'counts' ? yTicks.map((tick) => <span key={tick} style={{ top: `${y(tick) / size.height * 100}%` }}>{number(tick)}</span>) : series.map((item, i) => <span key={item.key} style={{ top: `${(i + 0.5) / 3 * 100}%` }}>{item.label}</span>)}</div>
+            <div className="activity-y-labels" aria-hidden="true">{view !== 'counts' ? yTicks.map((tick) => <span key={tick} style={{ top: `${y(tick) / size.height * 100}%` }}>{number(tick)}</span>) : series.map((item, i) => <span key={item.key} style={{ top: `${(i + 0.5) / series.length * 100}%` }}>{item.label}</span>)}</div>
             <div className="activity-plot">
               <svg ref={svgRef} viewBox={`0 0 ${size.width} ${size.height}`} preserveAspectRatio="none" role="img" aria-labelledby={`${id}-title`} aria-describedby={`${id}-chart-description`}
                 onPointerMove={(event) => { if (event.pointerType === 'mouse') { setAnnounceInspection(false); selectPointer(event); } }}
@@ -123,7 +127,7 @@ export function TrafficChart({ result, children, preferredView, onViewChange }: 
                 <defs><pattern id={`${id}-partial-hatch`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#ffd5a5" strokeWidth="2" /></pattern></defs>
                 <desc id={`${id}-chart-description`}>{view === 'rate'
                   ? 'Observed requests per second over whole source buckets. Each marker is at its window end. Straight connections guide the eye; intermediate values are not observations. Rolling windows can overlap and their counts must not be summed. Use Traffic inspection for keyboard window selection and exact source counts.'
-                  : view === 'bars' ? 'Grouped bars show exact counts per source interval. Use Traffic inspection for the numerical table.' : 'Three rows show exact counts in half-open source buckets. Shading shows relative count within each series; empty cells indicate zero processed events. Bucket shading does not locate individual events. Use Traffic inspection for exact counts.'}</desc>
+                  : view === 'bars' ? 'Grouped bars show exact counts per source interval. Use Traffic inspection for the numerical table.' : `${series.length === 3 ? 'Three' : 'Four'} rows show exact counts in half-open source buckets. Shading shows relative count within each series; empty cells indicate zero processed events. Bucket shading does not locate individual events. Use Traffic inspection for exact counts.`}</desc>
                 {horizon < endMs && <rect className="activity-drain" x={x(horizon)} y="0" width={x(endMs) - x(horizon)} height={size.height} />}
                 {view === 'rate' && omittedPartialBucket && <rect className="activity-incomplete" x={x(omittedPartialBucket.startMs)} y="0" width={x(endMs) - x(omittedPartialBucket.startMs)} height={size.height} />}
                 {view !== 'counts' && yTicks.map((tick) => <line key={tick} className="traffic-grid" x1="4" x2={size.width - 4} y1={y(tick)} y2={y(tick)} />)}
@@ -135,10 +139,10 @@ export function TrafficChart({ result, children, preferredView, onViewChange }: 
                   return <g key={s.key} className={s.style}>
                   {view === 'rate' && !isSparse && <path className={`activity-trace ${s.style}`} d={trace(s.key)} />}
                   {view === 'counts' && buckets.map((b) => {
-                    return <rect key={b.startMs} className={`activity-cell ${s.style}`} data-start-ms={b.startMs} data-end-ms={b.endMs} data-count={b[s.key]} x={x(b.startMs)} y={row * size.height / 3 + 4} width={Math.max(0, x(b.endMs) - x(b.startMs) - 1)} height={size.height / 3 - 8} style={{ fillOpacity: b[s.key] === 0 ? 0.08 : 0.3 + 0.7 * b[s.key] / max }} />;
+                    return <rect key={b.startMs} className={`activity-cell ${s.style}`} data-start-ms={b.startMs} data-end-ms={b.endMs} data-count={b[s.key]} x={x(b.startMs)} y={row * size.height / series.length + 4} width={Math.max(0, x(b.endMs) - x(b.startMs) - 1)} height={size.height / series.length - 8} style={{ fillOpacity: b[s.key] === 0 ? 0.08 : 0.3 + 0.7 * b[s.key] / max }} />;
                   })}
                   {view === 'bars' && buckets.map((b) => {
-                    const width = (x(b.endMs) - x(b.startMs)) / 3;
+                    const width = (x(b.endMs) - x(b.startMs)) / series.length;
                     return <rect key={b.startMs} className={`activity-bar ${s.style}`} data-start-ms={b.startMs} data-end-ms={b.endMs} data-count={b[s.key]} x={x(b.startMs) + row * width} y={y(b[s.key])} width={Math.max(0, width - 0.3)} height={Math.max(0, y(0) - y(b[s.key]))} />;
                   })}
                   {view === 'rate' && rateWindows.map((w) => {
@@ -146,7 +150,8 @@ export function TrafficChart({ result, children, preferredView, onViewChange }: 
                     const attributes = { className: `activity-point${isSparse || (inspecting === 'rate' && window === w) ? ' is-visible' : ''}`, 'data-time-ms': w.endMs, 'data-value': w.rates[s.key], 'data-start-ms': w.startMs, 'data-count': w[s.key] };
                     return s.key === 'offered' ? <circle key={w.endMs} {...attributes} cx={cx} cy={cy} r="3" />
                       : s.key === 'completed' ? <rect key={w.endMs} {...attributes} x={cx - 3} y={cy - 3} width="6" height="6" />
-                      : <path key={w.endMs} {...attributes} d={`M ${cx} ${cy - 3} L ${cx + 3} ${cy + 3} L ${cx - 3} ${cy + 3} Z`} />;
+                      : s.key === 'failed' ? <path key={w.endMs} {...attributes} d={`M ${cx} ${cy - 4} L ${cx + 4} ${cy} L ${cx} ${cy + 4} L ${cx - 4} ${cy} Z`} />
+                        : <path key={w.endMs} {...attributes} d={`M ${cx} ${cy - 3} L ${cx + 3} ${cy + 3} L ${cx - 3} ${cy + 3} Z`} />;
                   })}
                 </g>; })}
                 {view !== 'rate' && omittedPartialBucket && <rect className="partial-bucket-hatch" x={x(omittedPartialBucket.startMs)} y="0" width={x(omittedPartialBucket.endMs) - x(omittedPartialBucket.startMs)} height={size.height} fill={`url(#${id}-partial-hatch)`} opacity=".6" pointerEvents="none" />}
@@ -173,16 +178,17 @@ export function TrafficChart({ result, children, preferredView, onViewChange }: 
         <div className="traffic-card-body">
           {view === 'rate' && window && <div className="activity-inspector activity-rate-inspector">
             <div className="activity-readout"><div><small>SELECTED RATE WINDOW</small><strong>{interval(window)}</strong><span>{integer(window.durationMs)} ms · {context(window)}{window.durationMs < (nominalWindowMs ?? 0) && ' · Shortened window'}</span></div>{series.map((s) => <div key={s.key} className={s.style}><small>{s.label}</small><strong>{number(window.rates[s.key])}<small>requests/s</small></strong><span>{integer(window[s.key])} requests</span></div>)}</div>
-            <label className="traffic-selector" htmlFor={`${id}-window`}>Inspect rate window <span>{rateIndex + 1} of {rateWindows.length}</span><input id={`${id}-window`} type="range" min="0" max={rateWindows.length - 1} value={rateIndex} aria-valuetext={`${rateDescription(window)}. ${context(window)}`} onChange={(event) => { setSelectedRate(Number(event.target.value)); setInspecting('rate'); }} /></label>
+            <label className="traffic-selector" htmlFor={`${id}-window`}>Inspect rate window <span>{rateIndex + 1} of {rateWindows.length}</span><input id={`${id}-window`} type="range" min="0" max={rateWindows.length - 1} value={rateIndex} aria-valuetext={`${rateDescription(window, series)}. ${context(window)}`} onChange={(event) => { setSelectedRate(Number(event.target.value)); setInspecting('rate'); }} /></label>
           </div>}
           {bucket && <div className="activity-inspector activity-source-inspector">
             <div className="activity-readout"><div><small>EXACT SOURCE BUCKET</small><strong>{interval(bucket)}</strong><span>{integer(bucket.endMs - bucket.startMs)} ms · {context(bucket)}{isIncomplete(bucket) && ' · Incomplete final source bucket'}</span></div>{series.map((s) => <div key={s.key} className={s.style}><small>{s.label}</small><strong>{integer(bucket[s.key])}</strong></div>)}</div>
-            <label className="traffic-selector" htmlFor={`${id}-bucket`}>Inspect time bucket <span>{index + 1} of {buckets.length}</span><input id={`${id}-bucket`} type="range" min="0" max={buckets.length - 1} value={index} aria-valuetext={`${description(bucket)}. ${context(bucket)}${isIncomplete(bucket) ? '. Incomplete final source bucket' : ''}`} onChange={(event) => { setAnnounceInspection(false); setSelected(Number(event.target.value)); setInspecting('source'); }} /></label>
+            <label className="traffic-selector" htmlFor={`${id}-bucket`}>Inspect time bucket <span>{index + 1} of {buckets.length}</span><input id={`${id}-bucket`} type="range" min="0" max={buckets.length - 1} value={index} aria-valuetext={`${description(bucket, series)}. ${context(bucket)}${isIncomplete(bucket) ? '. Incomplete final source bucket' : ''}`} onChange={(event) => { setAnnounceInspection(false); setSelected(Number(event.target.value)); setInspecting('source'); }} /></label>
           </div>}
           <details className="traffic-explainer"><summary>How to read this chart</summary>
+            {hasOutages && <p>Failed counts accepted requests lost at a service failure, separately from admission rejections. A failure can end several active and queued requests at the same logical timestamp. Buckets retain their exact total without locating events inside an interval.</p>}
             <p>Offered counts processed arrivals; Completed counts successful database completions; Rejected counts terminal admission rejections. Rate trend divides exact counts by the actual window duration in seconds. Windows contain whole source buckets and end at their markers; no event times inside a source bucket are inferred. Straight connections guide the eye, not intermediate measurements. Overlapping window counts must not be summed. The nominal window targets one fifth of the covered arrival period, rounds upward to a 1, 2, 5 time duration and then to whole source buckets, and is limited to the available data. At most 24 window observations are plotted. A shortened final window uses its actual duration. Sparse runs use markers only; high short-window rates do not imply sustained throughput. Activity timeline and the table retain every source bucket. A bucket or window crossing the arrival horizon includes both periods; trailing rates may remain nonzero into drain. {result.status === 'complete' ? 'Known idle time through the arrival horizon is included.' : 'Coverage ends at the stop timestamp plus 1 ms. The final source bucket may be incomplete and is excluded from rates, while all processed counts remain inspectable.'}</p>
           </details>
-          <details className="traffic-data"><summary>Traffic data table ({buckets.length} source buckets)</summary><table><caption>Exact traffic counts by half-open logical-time interval{result.status === 'complete' ? '' : ' — partial observations'}</caption><thead><tr><th scope="col">Interval (ms)</th>{series.map((s) => <th key={s.key} scope="col">{s.label}</th>)}</tr></thead><tbody>{buckets.map((b) => <tr key={b.startMs}><th scope="row">[{integer(b.startMs)}, {integer(b.endMs)})</th><td>{integer(b.offered)}</td><td>{integer(b.completed)}</td><td>{integer(b.rejected)}</td></tr>)}</tbody></table></details>
+          <details className="traffic-data"><summary>Traffic data table ({buckets.length} source buckets)</summary><table><caption>Exact traffic counts by half-open logical-time interval{result.status === 'complete' ? '' : ' — partial observations'}</caption><thead><tr><th scope="col">Interval (ms)</th>{series.map((s) => <th key={s.key} scope="col">{s.label}</th>)}</tr></thead><tbody>{buckets.map((b) => <tr key={b.startMs}><th scope="row">[{integer(b.startMs)}, {integer(b.endMs)})</th>{series.map((s) => <td key={s.key}>{integer(b[s.key])}</td>)}</tr>)}</tbody></table></details>
         </div>
       </details>
     </section>
