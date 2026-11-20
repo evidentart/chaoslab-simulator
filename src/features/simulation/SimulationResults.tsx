@@ -46,11 +46,11 @@ export function SimulationResults({ result, draftChanged = false, preferredView,
       ? `Phased fixed traffic: ${config.arrival.phases.map((phase) => `${format(phase.startMs)} ms: ${format(phase.gapMs)} ms gap`).join('; ')}`
       : `Quantized-exponential, ${format(config.arrival.ratePerSecond)} requests/s`;
   return <section className="runner-results" data-status={result.status} aria-labelledby="results-title">
-    <div className="result-heading"><div><p className="section-label">03 <span>/</span> SIMULATED RESULTS</p><h3 id="results-title">Run {result.status === 'complete' ? 'completed' : result.status}</h3></div><span className="result-version">{result.engineVersion} <span>/</span> MODEL {config.modelVersion}</span></div>
+    <div className="result-heading"><div className="simulation-heading"><h1>Simulation Analytics</h1><p>Event-derived results from your browser-side simulation.</p></div><div className="result-heading-status"><h3 id="results-title">Run {result.status === 'complete' ? 'completed' : result.status}</h3><span className="result-version">{result.engineVersion} <span>/</span> MODEL {config.modelVersion}</span></div></div>
     {draftChanged && <p className="draft-notice" role="status">Previous run — configuration has changed.</p>}
     {result.status !== 'complete' && <p className="partial-notice">This is a partial run. Unfinished requests are included in accounting; window metrics may be unavailable. Do not interpret it as a completed estimate.</p>}
     <div className="result-metadata"><p className="result-caption">Seed <strong>{format(config.seed)}</strong><span aria-hidden="true"> / </span> Stop: <strong>{result.stopReason === null ? 'Naturally complete' : reasonLabels[result.stopReason]}</strong><span aria-hidden="true"> / </span> Logical stop <strong>{format(result.stopTimeMs)} ms</strong></p>
-    <p className="result-caption">Arrival window [0, {format(config.arrival.horizonMs)}) ms; observed through {format(result.observedUntilMs)} ms. Completion and latency totals include drain after the arrival window.</p></div>
+    </div>
     <div className={`results-overview${hasOutages ? ' with-failures' : ''}`} aria-label="Run summary">
       <div><DashboardIcon name="layers" /><span>Offered</span><strong>{format(result.offered)}</strong></div><div><DashboardIcon name="check" /><span>Completed</span><strong>{format(result.completed)}</strong></div><div><DashboardIcon name="cross" /><span>Rejected</span><strong>{format(result.rejected)}</strong></div><div><DashboardIcon name="clock" /><span>Mean completed latency</span><strong>{result.latencyMs.mean === null ? 'Not available' : `${new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 }).format(result.latencyMs.mean)} ms`}</strong></div>
       {result.status !== 'complete' && <div><span>Unfinished</span><strong>{format(result.unfinished)}</strong></div>}
@@ -73,6 +73,7 @@ export function SimulationResults({ result, draftChanged = false, preferredView,
     <p className="accounting">Offered = completed + rejected{hasOutages ? ' + failed' : ''} + unfinished: {format(result.offered)} = {format(result.completed)} + {format(result.rejected)}{hasOutages ? ` + ${format(result.failed)}` : ''} + {format(result.unfinished)}</p>
     <details className="dashboard-disclosure result-details"><summary>Detailed run metrics <span>WINDOW &amp; SERVICE STAGES</span></summary>
     <div className="details-heading"><div><p className="section-label">RUN BREAKDOWN</p><h4>Detailed metrics</h4></div><span>Arrival window &amp; service stages</span></div>
+    <p className="result-caption">Arrival window [0, {format(config.arrival.horizonMs)}) ms; observed through {format(result.observedUntilMs)} ms. Completion and latency totals include drain after the arrival window.</p>
     <dl className="result-list run-metrics">
       <div><dt>Completed / offered</dt><dd>{percent(result.completionFraction)}</dd></div>
       <div><dt>Rejected / offered</dt><dd>{percent(result.rejectionFraction)}</dd></div>

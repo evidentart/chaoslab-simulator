@@ -10,7 +10,7 @@ import { fixture, outageFixture, stochasticFixture } from './fixture.js';
 describe('simulation presentation', () => {
   it('renders failed outcomes, exact failed traffic, and observed recovery', () => {
     const result = runScenario(outageFixture());
-    const html = renderToStaticMarkup(createElement(SimulationResults, { result }));
+    const html = renderToStaticMarkup(createElement(SimulationResults, { result, preferredView: 'counts' }));
     expect(html).toContain('5 = 2 + 2 + 1 + 0');
     expect(html).toContain('recovery observed at 6 ms');
     expect(html).toContain('Lost active 1, queued 0; unavailable rejections 2.');
@@ -48,7 +48,7 @@ describe('simulation presentation', () => {
   it('shows real zero-horizon nulls as unavailable rather than fabricated zeros', () => {
     const result = runScenario(fixture({ arrival: { horizonMs: 0, gapMs: 1 } }));
     const html = renderToStaticMarkup(createElement(SimulationResults, { result }));
-    expect(html).toContain('SIMULATED RESULTS');
+    expect(html).toContain('Simulation Analytics');
     expect(html).toContain('Offered = completed + rejected + unfinished: 0 = 0 + 0 + 0');
     expect(html).toContain('Not available');
     expect(html).toMatch(/Window throughput<\/dt><dd>Not available<\/dd>/);
@@ -74,7 +74,7 @@ describe('simulation presentation', () => {
 
   it('renders exact traffic intervals, counts, chart names and a keyboard selector', () => {
     const result = runScenario(fixture());
-    const html = renderToStaticMarkup(createElement(SimulationResults, { result }));
+    const html = renderToStaticMarkup(createElement(SimulationResults, { result, preferredView: 'counts' }));
     expect(html).toContain('Traffic over time');
     expect(html).toContain('role="img"');
     expect(html).toContain('type="range"');
@@ -95,7 +95,9 @@ describe('simulation presentation', () => {
     const result = runScenario(fixture({ arrival: { horizonMs: 100, gapMs: 1 } }));
     const before = structuredClone(result);
     const html = renderToStaticMarkup(createElement(SimulationResults, { result }));
-    expect(html).toContain('activity-cell');
+    expect(html).toContain('data-view="rate"');
+    expect(html).toContain('activity-trace');
+    expect(html).toContain('traffic-grid-vertical');
     expect(html).toContain('Coverage [0,');
     expect(result).toEqual(before);
   });

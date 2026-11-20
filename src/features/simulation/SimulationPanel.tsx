@@ -161,7 +161,7 @@ export function SimulationPanel() {
     </div>
     <p className="runner-note">Same configuration and seed reproduce results within the same engine build and JavaScript environment. Fixed inputs do not use random draws. Stochastic replay may differ between runtimes.</p>
     </div></div>
-    <div className="workbench-results" id="results-area"><header className="simulation-heading"><div><h1>Simulation Analytics</h1><p>Event-derived results from your browser-side simulation.</p></div></header>
+    <div className="workbench-results" id="results-area">{!run?.result && <header className="simulation-heading"><div><h1>Simulation Analytics</h1><p>Event-derived results from your browser-side simulation.</p></div></header>}
       {run?.result ? <SimulationResults result={run.result} draftChanged={draftChanged} preferredView={chartView} onViewChange={setChartView} /> : <section className="results-empty panel" aria-labelledby="empty-results-title"><p className="section-label">SIMULATED RESULTS</p><h2 id="empty-results-title">Your analysis starts here</h2><p>{active ? 'Simulation in progress. Results will appear when the run ends.' : run?.error ? 'The run could not produce results. Check the message and try again.' : 'Configure your workload and run the simulation to explore request activity and service pressure.'}</p><div className="empty-path" aria-hidden="true">◌ <span>→</span> ◇ <span>→</span> ◌</div><p>Results describe the simulated model, not real infrastructure.</p></section>}
     </div>
   </section>;

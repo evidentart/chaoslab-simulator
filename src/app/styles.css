@@ -879,3 +879,60 @@ body { background:radial-gradient(ellipse at 65% 0,#142c50 0,transparent 60%),#0
 .donut-segment.outcome-failed { stroke:#ffd18a; }
 .results-overview.with-failures { grid-template-columns:repeat(2,minmax(0,1fr)); }
 @container (min-width:700px) { .results-overview.with-failures { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+
+/* Results dashboard: keep the plotted values and inspection controls unchanged. */
+.runner-results .results-overview > div,
+.runner-results .traffic-chart,
+.runner-results .results-supporting > .analytics-card,
+.runner-results .additional-analysis .analytics-detail-grid > .analytics-card,
+.runner-results .traffic-inspection-panel { background:#0d172b; border-color:#25334a; box-shadow:none; }
+.runner-results .results-overview > div { padding:18px; border-radius:12px; }
+.runner-results .results-overview span { color:#a7b4c9; }
+.runner-results .results-overview strong { color:#eef3ff; }
+.runner-results .analytics-card-header h4 { color:#dbe5f5; }
+.runner-results .traffic-chart .activity-plot { background:#0d172b; border-color:#26354c; }
+.runner-results .traffic-chart .traffic-grid { stroke:#a4b3cb; stroke-opacity:.55; stroke-dasharray:4 5; }
+.runner-results .traffic-chart .traffic-offered { color:#8188ff; stroke:#8188ff; }
+.runner-results .traffic-chart .traffic-completed { color:#3ad68b; stroke:#3ad68b; }
+.runner-results .traffic-chart .traffic-rejected { color:#ff994f; stroke:#ff994f; }
+.runner-results .traffic-chart .traffic-failed { color:#ffd18a; stroke:#ffd18a; }
+.runner-results .traffic-chart .activity-trace { stroke-width:2.5; filter:drop-shadow(0 0 3px currentColor); }
+.runner-results .traffic-chart[data-view='rate'] .activity-point:not(.is-visible) { opacity:1; }
+.runner-results .traffic-chart[data-view='rate'] .traffic-card-body { display:flex; flex-direction:column; }
+.runner-results .traffic-chart[data-view='rate'] .traffic-figure { order:1; }
+.runner-results .traffic-chart[data-view='rate'] .activity-series-summary { order:2; }
+.runner-results .traffic-chart[data-view='rate'] .activity-legend { justify-content:center; margin:18px 0 0; }
+.runner-results .traffic-chart[data-view='rate'] .activity-legend li { flex:0 1 auto; }
+@media (forced-colors:active) {
+  .runner-results .traffic-chart .activity-trace { filter:none; stroke:CanvasText; }
+  .runner-results .traffic-chart .traffic-grid { stroke:GrayText; }
+}
+
+/* Compact the run summary while keeping status and key values visible. */
+.runner-results { gap:10px; }
+.runner-results .result-heading { padding:8px 12px; }
+.runner-results .results-overview > div { padding:10px 12px; }
+.runner-results .results-overview strong { margin-top:4px; }
+.runner-results .result-heading { padding:0; background:none; border:0; border-radius:0; align-items:flex-start; }
+.result-heading-status { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-left:auto; }
+.runner-results .result-heading .simulation-heading { display:block; margin:0; }
+.runner-results .result-heading-status { display:flex; flex-wrap:nowrap; align-items:center; gap:10px; }
+@container (max-width:599px) { .runner-results .result-heading-status { flex-wrap:wrap; } }
+.runner-results .traffic-chart .activity-intro { margin-bottom:6px; }
+.runner-results .traffic-chart .activity-caption { margin-top:6px; }
+.runner-results .traffic-chart[data-view='rate'] .activity-legend { margin-top:8px; }
+@container (min-width:1100px) {
+  .runner-results .traffic-chart { min-height:0; }
+  .runner-results .traffic-chart[data-view='rate'] .activity-plot svg,
+  .runner-results .traffic-chart[data-view='rate'] .activity-y-labels,
+  .runner-results .traffic-chart[data-view='bars'] .activity-plot svg,
+  .runner-results .traffic-chart[data-view='bars'] .activity-y-labels { height:260px; }
+  .runner-results .traffic-chart .analytics-card-header { padding-top:12px; }
+  .runner-results .traffic-chart .traffic-card-body { padding-top:6px; padding-bottom:10px; }
+  .runner-results .traffic-chart .activity-intro { margin-bottom:2px; }
+  .runner-results .traffic-chart .activity-x-labels { margin-top:6px; }
+  .runner-results .traffic-chart .activity-time-label { margin:3px 0; }
+  .runner-results .traffic-chart .traffic-guidance { margin:2px 0 6px; line-height:1.4; }
+  .runner-results .traffic-chart .activity-legend { margin-bottom:8px; }
+  .runner-results .traffic-chart[data-view='rate'] .activity-legend { margin-top:4px; margin-bottom:0; }
+}

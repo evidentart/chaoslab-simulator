@@ -23,7 +23,7 @@ export function TrafficChart({ result, children, preferredView, onViewChange }: 
   const hasOutages = result.api.outage !== null || result.database.outage !== null;
   const series = allSeries.filter((s) => s.key !== 'failed' || hasOutages);
   const id = useId();
-  const [view, setView] = useState<ChartView>(() => preferredView ?? ('kind' in result.config.arrival && result.config.arrival.kind !== 'fixed' ? 'rate' : 'counts'));
+  const [view, setView] = useState<ChartView>(() => preferredView ?? 'rate');
   const [selected, setSelected] = useState(0);
   const [selectedRate, setSelectedRate] = useState(0);
   const [inspecting, setInspecting] = useState<Inspection>(null);
@@ -60,15 +60,21 @@ export function TrafficChart({ result, children, preferredView, onViewChange }: 
   const values = view === 'rate' ? rateWindows.map((w) => w.rates) : buckets;
   const peak = Math.max(0, ...values.flatMap((b) => series.map((s) => b[s.key])));
   const { ceiling, ticks: yTicks } = trafficScale(peak, view !== 'rate');
-  const x = (time: number) => 4 + time / endMs * (size.width - 8);
+  // A rate marker represents its window end. Trim only the unplotted prefix;
+  // retain a nonzero domain when there is just one observation at the end.
+  const firstRateEnd = rateWindows[0]?.endMs ?? 0;
+  const domainStart = view === 'rate' && firstRateEnd < endMs ? firstRateEnd : 0;
+  const domainSpan = Math.max(1, endMs - domainStart);
+  const x = (time: number) => 4 + (time - domainStart) / domainSpan * (size.width - 8);
+  const clippedX = (time: number) => x(Math.max(domainStart, Math.min(endMs, time)));
   const y = (value: number) => size.height - 4 - value / ceiling * (size.height - 8);
-  const ticks = [...new Set(Array.from({ length: 5 }, (_, i) => Math.floor(endMs * i / 4)))];
+  const ticks = [...new Set(Array.from({ length: 5 }, (_, i) => domainStart + Math.floor(domainSpan * i / 4)))];
   const trace = (key: SeriesKey) => rateWindows.map((w, i) => `${i === 0 ? 'M' : 'L'} ${x(w.endMs)} ${y(w.rates[key])}`).join(' ');
   const inspected = inspecting === 'rate' ? window : inspecting === 'source' ? bucket : undefined;
   const pointerIndex = (event: PointerEvent<SVGSVGElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     const svgX = (event.clientX - bounds.left) / bounds.width * size.width;
-    const time = Math.max(0, Math.min(endMs, (svgX - 4) / (size.width - 8) * endMs));
+    const time = Math.max(domainStart, Math.min(endMs, domainStart + (svgX - 4) / (size.width - 8) * domainSpan));
     if (view !== 'rate') return Math.min(buckets.length - 1, Math.floor(Math.min(endMs - 1, time) / bucketWidthMs));
     let nearest = 0;
     for (let i = 1; i < rateWindows.length; i++) {
@@ -106,7 +112,7 @@ export function TrafficChart({ result, children, preferredView, onViewChange }: 
             {view !== 'pie' && <label className="activity-filter">Show series <select value={shown} onChange={(event) => { const value = event.target.value; if (value === 'all' || value === 'offered' || value === 'completed' || value === 'rejected' || value === 'failed') setShown(value); }}><option value="all">All</option>{series.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>}
           </div>
         </div>
-        {view !== 'pie' && <div className={view === 'counts' ? 'activity-summary' : undefined}>
+        {view !== 'pie' && <div className={view === 'counts' ? 'activity-summary' : 'activity-series-summary'}>
           <ul className="activity-legend" aria-label="Observed run totals">{series.map((s) => <li key={s.key} className={s.style}><span className="activity-swatch" aria-hidden="true" /><span>{s.label}<small>Run total</small></span><strong>{integer(result[s.key])}</strong></li>)}</ul>
           {view === 'counts' && <div className="activity-bucket-summary" aria-live={announceInspection ? 'polite' : 'off'} aria-atomic="true">
             {inspected && <div className="activity-tooltip activity-bucket-details"><div><small>EXACT SOURCE BUCKET</small> <strong>{interval(inspected)}</strong>{isIncomplete(inspected) && <span> · Incomplete</span>}</div><div className="activity-bucket-counts">{series.map((s) => <span key={s.key}>{s.label} <b>{integer(inspected[s.key])}</b></span>)}</div></div>}
@@ -128,11 +134,12 @@ export function TrafficChart({ result, children, preferredView, onViewChange }: 
                 <desc id={`${id}-chart-description`}>{view === 'rate'
                   ? 'Observed requests per second over whole source buckets. Each marker is at its window end. Straight connections guide the eye; intermediate values are not observations. Rolling windows can overlap and their counts must not be summed. Use Traffic inspection for keyboard window selection and exact source counts.'
                   : view === 'bars' ? 'Grouped bars show exact counts per source interval. Use Traffic inspection for the numerical table.' : `${series.length === 3 ? 'Three' : 'Four'} rows show exact counts in half-open source buckets. Shading shows relative count within each series; empty cells indicate zero processed events. Bucket shading does not locate individual events. Use Traffic inspection for exact counts.`}</desc>
-                {horizon < endMs && <rect className="activity-drain" x={x(horizon)} y="0" width={x(endMs) - x(horizon)} height={size.height} />}
-                {view === 'rate' && omittedPartialBucket && <rect className="activity-incomplete" x={x(omittedPartialBucket.startMs)} y="0" width={x(endMs) - x(omittedPartialBucket.startMs)} height={size.height} />}
+                {horizon < endMs && <rect className="activity-drain" x={clippedX(horizon)} y="0" width={x(endMs) - clippedX(horizon)} height={size.height} />}
+                {view === 'rate' && omittedPartialBucket && <rect className="activity-incomplete" x={clippedX(omittedPartialBucket.startMs)} y="0" width={x(endMs) - clippedX(omittedPartialBucket.startMs)} height={size.height} />}
                 {view !== 'counts' && yTicks.map((tick) => <line key={tick} className="traffic-grid" x1="4" x2={size.width - 4} y1={y(tick)} y2={y(tick)} />)}
-                {view === 'rate' && rateWindows[0] && <rect className="activity-startup" x="4" y="0" width={x(rateWindows[0].endMs) - 4} height={size.height} />}
-                {horizon > 0 && horizon < endMs && <line className="traffic-horizon" x1={x(horizon)} x2={x(horizon)} y1="0" y2={size.height} />}
+                {view !== 'counts' && ticks.map((tick) => <line key={tick} className="traffic-grid traffic-grid-vertical" x1={x(tick)} x2={x(tick)} y1="4" y2={size.height - 4} />)}
+                {view === 'rate' && domainStart === 0 && rateWindows[0] && <rect className="activity-startup" x="4" y="0" width={x(rateWindows[0].endMs) - 4} height={size.height} />}
+                {horizon > domainStart && horizon < endMs && <line className="traffic-horizon" x1={x(horizon)} x2={x(horizon)} y1="0" y2={size.height} />}
                 {series.filter((s) => shown === 'all' || shown === s.key).map((s) => {
                   const row = series.findIndex((item) => item.key === s.key);
                   const max = Math.max(1, ...buckets.map((item) => item[s.key]));
@@ -155,20 +162,20 @@ export function TrafficChart({ result, children, preferredView, onViewChange }: 
                   })}
                 </g>; })}
                 {view !== 'rate' && omittedPartialBucket && <rect className="partial-bucket-hatch" x={x(omittedPartialBucket.startMs)} y="0" width={x(omittedPartialBucket.endMs) - x(omittedPartialBucket.startMs)} height={size.height} fill={`url(#${id}-partial-hatch)`} opacity=".6" pointerEvents="none" />}
-                {inspected && <rect className="traffic-selection" x={x(inspected.startMs)} y="0" width={x(inspected.endMs) - x(inspected.startMs)} height={size.height} />}
+                {inspected && <rect className="traffic-selection" x={clippedX(inspected.startMs)} y="0" width={clippedX(inspected.endMs) - clippedX(inspected.startMs)} height={size.height} />}
               </svg>
               {view !== 'counts' && readout}
             </div>
           </div>
-          <div className="activity-x-labels" aria-hidden="true">{ticks.map((time, i) => <span key={i} style={{ left: `${(4 + time / endMs * (size.width - 8)) / size.width * 100}%` }}>{integer(time)}</span>)}</div>
-          <div className="activity-time-label">SIMULATED TIME (MS)</div>
-          <figcaption className="activity-caption">
+          <div className="activity-x-labels" aria-hidden="true">{ticks.map((time, i) => <span key={i} style={{ left: `${x(time) / size.width * 100}%` }}>{integer(time)}</span>)}</div>
+          <div className="activity-time-label">SIMULATED TIME (MS){domainStart > 0 && ` · FROM ${integer(domainStart)} MS`}</div>
+          <figcaption className="activity-caption"><details><summary>Chart details</summary>
             Arrival window [0, {integer(horizon)}) ms · Logical stop {integer(result.stopTimeMs)} ms · Coverage [0, {integer(endMs)}) ms.
-            {horizon < endMs && ' Dashed marker: arrival horizon; shaded area: drain.'}
-            {view === 'rate' ? ` Rates average preceding windows of up to ${integer(nominalWindowMs ?? 0)} ms. The shaded startup has no full-window rate; no value is extended backward. Connections are visual guides.` : view === 'bars' ? ' Bars show exact counts in source intervals; the final interval may be shorter.' : ' Cells cover exact source intervals; shading is relative within each row. Empty cells mean zero processed events. The final bucket may be shorter.'}
+            {horizon < endMs && (horizon > domainStart ? ' Dashed marker: arrival horizon; shaded area: drain.' : ' Shaded area: drain; arrival horizon precedes the displayed range.')}
+            {view === 'rate' ? ` Rates average preceding windows of up to ${integer(nominalWindowMs ?? 0)} ms. The displayed time axis starts at ${integer(domainStart)} ms; earlier observations remain available in Traffic inspection. No rate is extended backward. Connections are visual guides.` : view === 'bars' ? ' Bars show exact counts in source intervals; the final interval may be shorter.' : ' Cells cover exact source intervals; shading is relative within each row. Empty cells mean zero processed events. The final bucket may be shorter.'}
             {view === 'rate' && omittedPartialBucket && ' Final source bucket excluded from rates.'} Hover or tap to inspect.
             {view !== 'rate' && omittedPartialBucket && ' Hatching marks the potentially incomplete final bucket.'}
-          </figcaption>
+          </details></figcaption>
         </figure> : <p className="traffic-empty">{buckets.length > 0 ? 'Not enough fully observed time for a rate. Exact processed counts are available in Activity timeline and Traffic inspection.' : horizon === 0 && result.status === 'complete' ? 'No traffic observations: the arrival window is empty.' : 'No processed traffic observations.'}</p>}
       </div>
     </section>
