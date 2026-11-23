@@ -4,6 +4,12 @@ Request Activity provides an explicit Rate trend / Interval counts / Activity he
 
 Automated browser tests cover selected keyboard interactions, validation, Worker execution, cancellation, responsive widths, and CSS zoom. They do not verify native browser zoom or screen-reader speech, and they do not establish WCAG conformance.
 
+## Release preparation automated checks — 2026-11-22
+
+On the release-preparation working tree based on `f5469b8cc63c3552def20761bf68593f5e0eb345`, the production Playwright suite passed 37/37 cases in installed Chrome and 37/37 in Edge, with clean process exits. It covers selected keyboard, validation, cancellation, chart inspection, responsive widths, and CSS zoom.
+
+A separate headless Playwright check at `/chaoslab/` and 320 CSS pixels emulated forced colors in Chrome 158.0.8127.36 and Edge 158.0.4370.33. In each browser, the first Tab focused the visible skip link with a solid computed outline; an empty seed produced connected invalid state and an alert; a corrected run completed; and no document-level horizontal overflow was observed. This was automated media emulation, not manual Windows forced-colors review or a complete focus/contrast audit. The attempted source-slider selector matched no control, so it provides no additional chart-keyboard evidence. Real native browser zoom and Narrator speech were not exercised. The owner-reported earlier native zoom observations remain separate and lack recorded environment and scenarios.
+
 ## Scheduled-outage manual review scenarios
 
 For model version 3, keyboard-enable each service's optional outage, edit failure

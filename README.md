@@ -4,9 +4,7 @@
 
 **An open-source distributed-systems simulator.**
 
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Language: TypeScript](https://img.shields.io/badge/language-TypeScript-3178c6)](https://www.typescriptlang.org/)
-![Status: early development](https://img.shields.io/badge/status-early%20development-58677a)
+[Apache-2.0 license](LICENSE) · TypeScript · Early development
 
 </div>
 
@@ -92,6 +90,7 @@ The baseline engine, browser runner, and results dashboard are implemented. Broa
 - [Simulation models](SIMULATION_MODELS.md) — timing, distributions, lifecycle, metrics, and limitations.
 - [Benchmarks](BENCHMARKS.md) — measured local Node results and methodology.
 - [Implementation plan](IMPLEMENTATION_PLAN.md) and [roadmap](ROADMAP.md) — technical plans and project status.
+- [v0.1.0 release notes](RELEASE_NOTES.md) — initial release scope and known limitations.
 - [Architecture decisions](docs/adr/) — recorded decisions and alternatives.
 
 ## Contributing
