@@ -109,3 +109,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, engineering expectations, and 
 See [SECURITY.md](SECURITY.md) for vulnerability reporting guidance. GitHub private vulnerability reporting has not yet been confirmed enabled; do not disclose sensitive details in a public issue.
 
 ChaosLab software is licensed under the [Apache License 2.0](LICENSE). The [Code of Conduct](CODE_OF_CONDUCT.md) is adapted from Contributor Covenant 2.1 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), a separate license. The frontend build includes the project license in `dist-web/LICENSE` and bundled dependency licenses in `dist-web/licenses.md`; review Worker dependencies separately when they change because Vite's report covers the main bundle.
+
+Copyright 2026 Ali Akcin
