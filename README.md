@@ -1,12 +1,19 @@
-<div align="center">
+<p align="center">
+  <img src="docs/assets/chaoslab-symbol.svg" alt="ChaosLab network symbol" width="100">
+</p>
 
-<h1 align="center"><img src="docs/assets/chaoslab-logo.svg" alt="ChaosLab" width="400"></h1>
+<h1 align="center">ChaosLab</h1>
 
-**An open-source distributed-systems simulator.**
+<p align="center"><strong>An open-source distributed-systems simulator.</strong></p>
 
-[Apache-2.0 license](LICENSE) · TypeScript · Early development
+<p align="center">
+  <a href="LICENSE"><img src="docs/assets/badge-apache.svg" alt="License: Apache-2.0"></a>
+  <img src="docs/assets/badge-typescript.svg" alt="TypeScript">
+  <img src="docs/assets/badge-react.svg" alt="React">
+  <img src="docs/assets/badge-browser.svg" alt="Browser-side">
+</p>
 
-</div>
+---
 
 ChaosLab is a free, open-source, browser-side distributed-systems simulator for exploring how traffic, service capacity, and bounded queues affect request outcomes. It can be hosted as static files and runs locally without required accounts, a backend, paid services, or API keys. It does not access real infrastructure.
 
