@@ -36,6 +36,23 @@ try { npm.cmd run test:browser } finally {
 }
 ```
 
+### Browser-test troubleshooting
+
+Playwright's line reporter prints test progress and a final passing count; a successful run exits with code 0 (in PowerShell, inspect `$LASTEXITCODE` immediately after the command). Failures and server startup errors appear in the terminal. Playwright retains traces for failed tests under `test-results/`; that generated directory is ignored by Git. The configured trace does not include screenshots.
+
+Chrome is the default channel; `CI_BROWSER_CHANNEL=msedge` selects Edge. A browser-launch error identifying a missing executable means Playwright could not find the selected installed browser. On Windows, check the browser's usual installation paths, for example:
+
+```powershell
+Get-Item "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe" -ErrorAction SilentlyContinue
+Get-Item "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe", "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:LOCALAPPDATA\Microsoft\Edge\Application\msedge.exe" -ErrorAction SilentlyContinue
+```
+
+These are common locations, not an exhaustive installation check. On other platforms, check the installed application using the platform's normal application search. The tests use installed browsers; they do not require a global package or a Playwright browser download.
+
+If the page appears stale or missing, run `npm.cmd run build:frontend` again (use `npm` on macOS/Linux), then rerun the browser tests. The test server serves `dist-web/` at both the root and `/chaoslab/`; it also builds a test-only engine probe from source.
+
+The test server binds `127.0.0.1:4178`, and Playwright does not reuse an existing server. If startup reports that the port is occupied, on Windows run `Get-NetTCPConnection -LocalPort 4178 -State Listen` and inspect its `OwningProcess` with `Get-Process -Id <process-id>`. On macOS/Linux, `lsof -nP -iTCP:4178 -sTCP:LISTEN` can identify the listener. Stop the conflicting process only if appropriate, then rerun the tests.
+
 Run `npm run dev` to start the browser runner locally. The demo prints simulated results; neither it nor the runner provisions or accesses real infrastructure. The optional M2 benchmark command is `npm.cmd run bench:m2`; consult [BENCHMARKS.md](BENCHMARKS.md) before interpreting or changing benchmark claims.
 
 ## Engineering expectations

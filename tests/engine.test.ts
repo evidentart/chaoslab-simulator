@@ -6,6 +6,48 @@ import { fixture, stochasticFixture } from './fixture.js';
 const checked = { invariantChecks: true, diagnosticLimit: 200 } as const;
 
 describe('two-stage simulation', () => {
+  it.each([
+    { budget: 100, status: 'complete', reason: null, time: 11, events: 10, completed: 3, unfinished: 0, databaseAccepted: 3 },
+    { budget: 5, status: 'truncated', reason: 'max_processed_events', time: 3, events: 5, completed: 0, unfinished: 3, databaseAccepted: 1 },
+  ])('reproduces the request-accounting example with event budget $budget', (example) => {
+    const result = runScenario(fixture({
+      arrival: { horizonMs: 4, gapMs: 1 },
+      api: { capacity: 1, queueCapacity: 1, durationMs: 3 },
+      database: { capacity: 1, queueCapacity: 1, durationMs: 2 },
+      limits: { ...fixture().limits, maxProcessedEvents: example.budget },
+    }), checked);
+    expect(result).toMatchObject({
+      status: example.status, stopReason: example.reason, stopTimeMs: example.time,
+      processedEvents: example.events, offered: 4, completed: example.completed,
+      rejected: 1, failed: 0, unfinished: example.unfinished,
+      api: { accepted: 3 }, database: { accepted: example.databaseAccepted },
+      latencyMs: { count: example.completed }, completedWithinWindow: 0,
+    });
+  });
+
+  it.each([
+    { apiCapacity: 3, dbCapacity: 1, queue: 0, partial: false },
+    { apiCapacity: 3, dbCapacity: 1, queue: 2, partial: true },
+    { apiCapacity: 1, dbCapacity: 3, queue: 0, partial: true },
+    { apiCapacity: 1, dbCapacity: 3, queue: 2, partial: false },
+  ])('conserves asymmetric capacity: $apiCapacity/$dbCapacity, queue $queue, partial $partial', ({ apiCapacity, dbCapacity, queue, partial }) => {
+    const scenario = fixture({
+      arrival: { horizonMs: 12, gapMs: 1 },
+      api: { capacity: apiCapacity, queueCapacity: queue, durationMs: 3 },
+      database: { capacity: dbCapacity, queueCapacity: queue, durationMs: 4 },
+      limits: { ...fixture().limits, maxProcessedEvents: partial ? 5 : 100 },
+    });
+    const result = runScenario(scenario, checked);
+    expect(result.status).toBe(partial ? 'truncated' : 'complete');
+    expect(result.stopReason).toBe(partial ? 'max_processed_events' : null);
+    expect(result.offered).toBe(result.completed + result.rejected + result.failed + result.unfinished);
+    if (!partial) expect(result.unfinished).toBe(0);
+    for (const stage of ['api', 'database'] as const) {
+      expect(result[stage].peakActive).toBeLessThanOrEqual(scenario[stage].capacity);
+      expect(result[stage].peakWaiting).toBeLessThanOrEqual(scenario[stage].queueCapacity);
+    }
+  });
+
   it('matches a hand-calculated single request and exact stage transitions', () => {
     const result = runScenario(fixture(), checked);
     expect(result.status).toBe('complete');
@@ -286,6 +328,24 @@ describe('two-stage simulation', () => {
 });
 
 describe('M2 stochastic simulation', () => {
+  it.each([
+    { seed: 1, partial: false }, { seed: 42, partial: false },
+    { seed: 1, partial: true }, { seed: 42, partial: true },
+  ])('replays mixed inputs with seed $seed and partial $partial', ({ seed, partial }) => {
+    const scenario = stochasticFixture({
+      seed,
+      arrival: { kind: 'fixed', horizonMs: 50, gapMs: 2 },
+      api: { capacity: 2, queueCapacity: 2, duration: { kind: 'discrete_uniform', minMs: 2, maxMs: 5 } },
+      database: { capacity: 1, queueCapacity: 2, duration: { kind: 'fixed', durationMs: 3 } },
+      limits: { ...stochasticFixture().limits, maxProcessedEvents: partial ? 10 : 1_000 },
+    });
+    const run = (batch: number) => new SimulationEngine(scenario, checked).runToEnd(batch);
+    const first = run(1);
+    expect(first.status).toBe(partial ? 'truncated' : 'complete');
+    expect(first.stopReason).toBe(partial ? 'max_processed_events' : null);
+    for (const batch of [1, 7, 1_024]) expect(run(batch), `seed ${seed}, partial ${partial}, batch ${batch}`).toEqual(first);
+  });
+
   it('completes a version 1 zero-horizon run cancelled before its first step', () => {
     const empty = new SimulationEngine(fixture({ arrival: { horizonMs: 0, gapMs: 1 } }), checked);
     empty.cancel();

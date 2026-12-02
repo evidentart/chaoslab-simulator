@@ -95,6 +95,7 @@ The baseline engine, browser runner, and results dashboard are implemented. Broa
 
 - [Architecture](ARCHITECTURE.md) — boundaries, data flow, and design tradeoffs.
 - [Simulation models](SIMULATION_MODELS.md) — timing, distributions, lifecycle, metrics, and limitations.
+- [Request accounting examples](docs/request-accounting.md) — reproducible completed and budget-limited simulated runs.
 - [Benchmarks](BENCHMARKS.md) — measured local Node results and methodology.
 - [Implementation plan](IMPLEMENTATION_PLAN.md) and [roadmap](ROADMAP.md) — technical plans and project status.
 - [v0.1.0 release notes](RELEASE_NOTES.md) — initial release scope and known limitations.
