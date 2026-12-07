@@ -24,7 +24,7 @@ function App() {
         </div>
       </header>
 
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         <div className="page" id="top">
           <div className="content-grid">
             <div className="primary-column">

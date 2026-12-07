@@ -4,6 +4,16 @@ Request Activity provides an explicit Rate trend / Interval counts / Activity he
 
 Automated browser tests cover selected keyboard interactions, validation, Worker execution, cancellation, responsive widths, and CSS zoom. They do not verify native browser zoom or screen-reader speech, and they do not establish WCAG conformance.
 
+## Automated follow-up and manual review deferral — 2026-12-07
+
+Keyboard activation of **Skip to content** on the production subpath previously failed to focus the main landmark. The main and results fragment targets now accept link-driven focus without adding Tab stops. The regression activates both links with Enter and checks focus and navigation into and back out of the chart controls.
+
+The follow-up suite also checks a 320 CSS-pixel viewport at `/chaoslab/` with Playwright forced-colors emulation. It verifies the visible skip link and focus outline, the seed input's accessible description and connected validation alert, the completed-run status, the time bucket slider's changing accessible value, access to the exact-count table, and no document-level horizontal overflow. The existing keyboard cancellation case now checks the Cancelled status, partial-result explanation, and unfinished count in the run summary.
+
+The production Playwright suite passed 39/39 in Chrome 159.0.8154.59 and 39/39 in Edge 158.0.4370.61 on Windows build 26300.9974. Each suite ran headless through `npm.cmd run test:browser` with its installed browser channel.
+
+The owner deferred the original manual reviews in [#3](https://github.com/evidentart/chaoslab-simulator/issues/3) and [#4](https://github.com/evidentart/chaoslab-simulator/issues/4). The follow-up did not observe Windows Narrator speech or focus with Narrator active, native Chrome and Edge zoom at 100%, 200%, or 400%, or keyboard and forced-colors behavior on an interactive Windows desktop. The dated manual checklists and earlier observations remain below.
+
 ## Release preparation automated checks — 2026-11-22
 
 On the release-preparation working tree based on `f5469b8cc63c3552def20761bf68593f5e0eb345`, the production Playwright suite passed 37/37 cases in installed Chrome and 37/37 in Edge, with clean process exits. It covers selected keyboard, validation, cancellation, chart inspection, responsive widths, and CSS zoom.

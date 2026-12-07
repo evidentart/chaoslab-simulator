@@ -219,6 +219,66 @@ test('keyboard navigation and invalid input provide connected feedback', async (
   await expect(page.getByRole('button', { name: 'Reset' })).toBeFocused();
 });
 
+test('keyboard navigation lands on the main and results targets', async ({ page }) => {
+  await page.goto('/chaoslab/');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
+  const resultsLink = page.getByRole('navigation', { name: 'Simulation navigation' }).getByRole('link', { name: 'Results' });
+  await resultsLink.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#results-area')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Chart type')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: 'Reset' })).toBeFocused();
+});
+
+test('forced-colors emulation preserves focus, feedback and traffic inspection at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/chaoslab/');
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await expect(skip).toHaveCSS('outline-style', 'solid');
+  await expect(skip).toHaveCSS('outline-width', '3px');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+
+  const seed = page.getByRole('textbox', { name: 'Random seed' });
+  await expect(seed).toHaveAccessibleDescription('Nonzero 32-bit integer');
+  await seed.fill('');
+  const start = page.getByRole('button', { name: 'Start simulation' });
+  await start.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('Random seed: Enter a value.');
+  await expect(seed).toHaveAccessibleDescription('Nonzero 32-bit integer Enter a value.');
+  await seed.fill('1');
+  await start.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('status')).toHaveText('Completed');
+
+  const inspection = page.getByRole('region', { name: /Traffic inspection/ });
+  await inspection.locator('summary').first().focus();
+  await page.keyboard.press('Enter');
+  const bucket = inspection.getByRole('slider', { name: /Inspect time bucket/ });
+  await bucket.focus();
+  await expect(bucket).toHaveCSS('outline-style', 'solid');
+  const first = await bucket.getAttribute('aria-valuetext');
+  await page.keyboard.press('ArrowRight');
+  await expect(bucket).not.toHaveAttribute('aria-valuetext', first ?? '');
+  await expect(bucket).toBeFocused();
+  await inspection.getByText(/^Traffic data table/).focus();
+  await page.keyboard.press('Enter');
+  await expect(inspection.getByRole('table', { name: /Exact traffic counts/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
 test('editing one invalid field preserves feedback for other invalid fields', async ({ page }) => {
   await page.goto('/');
   const seed = page.getByLabel('Random seed');
@@ -279,6 +339,10 @@ test('keyboard cancellation keeps focus on an enabled control', async ({ page })
   await expect(reset).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Run cancelled' })).toBeVisible();
   await expect(reset).toBeFocused();
+  await expect(page.getByRole('status')).toHaveText('Cancelled');
+  const partial = page.getByRole('region', { name: 'Run cancelled' });
+  await expect(partial.getByText(/This is a partial run/)).toBeVisible();
+  await expect(partial.getByLabel('Run summary').getByText('Unfinished', { exact: true })).toBeVisible();
 });
 
 test('layout remains usable with 200% CSS zoom', async ({ page }) => {
