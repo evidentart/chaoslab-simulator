@@ -16,11 +16,19 @@ const outageConfig = {
   limits: { ...surgeConfig.limits },
 };
 
-for (const base of ['/', '/chaoslab/']) {
+for (const base of ['/', '/chaoslab/', '/chaoslab-simulator/']) {
   test(`scheduled outage controls, outcomes and charts at ${base}`, async ({ page }) => {
     const failures = [];
     page.on('pageerror', (error) => failures.push(error.message));
     await page.goto(base);
+    if (base === '/chaoslab-simulator/') {
+      for (const selector of ['link[rel="icon"]', 'link[rel="stylesheet"]', 'script[type="module"]']) {
+        const url = await page.locator(selector).evaluate((element) => element.href || element.src);
+        expect(new URL(url).pathname.startsWith(base)).toBe(true);
+        expect((await page.request.get(url)).ok()).toBe(true);
+      }
+      await expect(page.getByRole('navigation', { name: 'Simulation navigation' })).toBeVisible();
+    }
     await page.getByLabel('Arrival gap', { exact: true }).fill('2');
     await page.getByLabel('API queue size', { exact: true }).fill('2');
     await page.getByLabel('API duration', { exact: true }).fill('1');
@@ -85,10 +93,11 @@ test('outage errors preserve independent feedback and presets clear outages', as
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-for (const base of ['/', '/chaoslab/']) {
+for (const base of ['/', '/chaoslab/', '/chaoslab-simulator/']) {
   test(`production runner completes and cancels with a native Worker at ${base}`, async ({ page }) => {
     const failures = [];
     page.on('pageerror', (error) => failures.push(error.message));
+    page.on('requestfailed', (request) => failures.push(`Failed request: ${request.url()}`));
     page.on('response', (response) => { if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`); });
     await page.goto(base);
     await expect(page.getByRole('heading', { name: 'Simulation configuration' })).toBeVisible();
@@ -97,7 +106,8 @@ for (const base of ['/', '/chaoslab/']) {
     await page.getByLabel('Simulation horizon').fill('10');
     const worker = page.waitForEvent('worker');
     await page.getByRole('button', { name: 'Start simulation' }).click();
-    await worker;
+    const activeWorker = await worker;
+    expect(new URL(activeWorker.url()).pathname).toContain(`${base}assets/simulation.worker-`);
     await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
     const completeColor = await page.getByRole('heading', { name: 'Run completed' }).evaluate((element) => getComputedStyle(element).color);
     await expect(page.getByText('Offered = completed + rejected + unfinished:')).toContainText('4 =');
@@ -134,7 +144,7 @@ for (const base of ['/', '/chaoslab/']) {
 }
 
 test('stochastic preset runs and reports its submitted configuration', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/chaoslab-simulator/');
   await page.getByLabel('Starting preset').selectOption('stochastic');
   await page.getByLabel('Random seed').fill('42');
   await page.getByRole('button', { name: 'Start simulation' }).click();

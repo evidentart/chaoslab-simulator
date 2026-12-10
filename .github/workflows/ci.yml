@@ -55,3 +55,56 @@ jobs:
         env:
           CI_BROWSER_CHANNEL: ${{ matrix.browser }}
         run: ${{ matrix.command }}
+      - name: Validate Pages artifact
+        if: matrix.name == 'Chrome E2E'
+        run: |
+          test -f dist-web/index.html
+          test -f dist-web/favicon.svg
+          test -f dist-web/LICENSE
+          test -f dist-web/licenses.md
+          compgen -G 'dist-web/assets/*.js' > /dev/null
+          compgen -G 'dist-web/assets/*.css' > /dev/null
+          compgen -G 'dist-web/assets/simulation.worker-*.js' > /dev/null
+          test -z "$(find dist-web -type l -print -quit)"
+          test -z "$(find dist-web -mindepth 1 -maxdepth 1 ! -name index.html ! -name favicon.svg ! -name LICENSE ! -name licenses.md ! -name assets -print -quit)"
+      - name: Upload Pages artifact
+        if: matrix.name == 'Chrome E2E' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'evidentart/chaoslab-simulator'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist-web
+          retention-days: 1
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'evidentart/chaoslab-simulator'
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check current main
+        id: current
+        shell: bash
+        run: |
+          set -euo pipefail
+          live="$(git ls-remote https://github.com/evidentart/chaoslab-simulator.git refs/heads/main)"
+          test -n "$live"
+          live="${live%%$'\t'*}"
+          echo "Candidate $GITHUB_SHA, current main $live"
+          if [[ "$live" == "$GITHUB_SHA" ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping superseded run"
+          fi
+      - name: Deploy Pages
+        if: steps.current.outputs.deploy == 'true'
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -20,7 +20,12 @@ createServer(async (request, response) => {
   try {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1');
     let path = decodeURIComponent(url.pathname);
-    if (path.startsWith('/chaoslab/')) path = path.slice('/chaoslab'.length);
+    for (const prefix of ['/chaoslab/', '/chaoslab-simulator/']) {
+      if (path.startsWith(prefix)) {
+        path = path.slice(prefix.length - 1);
+        break;
+      }
+    }
     if (path === '/__test__/engine.js') {
       response.writeHead(200, { 'Content-Type': 'text/javascript' });
       response.end(probe.code);
