@@ -6,6 +6,8 @@
 
 <p align="center"><strong>An open-source distributed-systems simulator.</strong></p>
 
+<p align="center"><a href="https://evidentart.github.io/chaoslab-simulator/"><strong>Launch ChaosLab</strong></a></p>
+
 <p align="center">
   <a href="LICENSE"><img src="docs/assets/badge-apache.svg" alt="License: Apache-2.0"></a>
   <img src="docs/assets/badge-typescript.svg" alt="TypeScript">
@@ -65,7 +67,7 @@ npm run build:frontend
 npm run test:browser
 ```
 
-On Windows, use `npm.cmd` if PowerShell does not run `npm`. Browser tests use installed Google Chrome and the existing production build, so run `build:frontend` first. The Node build writes to `dist/`; the static frontend build writes to `dist-web/`. The optional `npm run bench:m2` command builds and runs the local Node benchmark; see [BENCHMARKS.md](BENCHMARKS.md) for its workload, method, results, and limitations. The repository's `.npmrc` keeps the npm cache local.
+On Windows, use `npm.cmd` if PowerShell does not run `npm`. Browser tests use installed Google Chrome and the existing production build, so run `build:frontend` first. The Node build writes to `dist/`; the static frontend build writes to `dist-web/`. See the [deployment runbook](docs/deployment.md) for GitHub Pages verification. The optional `npm run bench:m2` command builds and runs the local Node benchmark; see [BENCHMARKS.md](BENCHMARKS.md) for its workload, method, results, and limitations. The repository's `.npmrc` keeps the npm cache local.
 
 ## How it works
 
