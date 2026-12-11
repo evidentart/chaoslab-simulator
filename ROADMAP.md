@@ -11,6 +11,7 @@ This roadmap describes implemented and planned capabilities, not delivery dates 
 - **Changing workloads and results hierarchy:** deterministic phased arrivals and a Traffic surge preset, four Request Activity chart types, compact KPIs and supporting model/utilization/outcome cards, with exact counts and deeper analysis retained in disclosures. Additional analysis opens for completed runs. This adds workload changes, not service failures or reliability policies.
 
 - **Deterministic service failure and recovery:** model version 3 implements one optional outage per service, loss of active/queued work, unavailable admission rejection, empty-capacity recovery, failed outcomes, and bounded observed-outage summaries. Existing no-outage scenarios retain their behavior; see ADR 0009 and the implementation evidence.
+- **Scenario import/export:** local versioned JSON files preserve the complete validated configuration for read-only preview, explicit Start, and re-export. See ADR 0010.
 
 ## Upcoming
 
@@ -18,7 +19,7 @@ This roadmap describes implemented and planned capabilities, not delivery dates 
 
 ## Planned later
 
-- **Scenario import/export and optional local persistence:** planned; not implemented. Add versioned scenario import/export and optional bounded browser storage separately from failure modeling.
+- **Optional local persistence:** bounded browser storage for scenarios.
 - Controlled scenario comparisons and experiment analysis after their model and measurement rules are specified.
 
 ## Exploratory

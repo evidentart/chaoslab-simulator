@@ -1,4 +1,4 @@
-import { BROWSER_LIMITS, browserScenarioSchema } from '../../application/worker-protocol.js';
+import { BROWSER_LIMITS, browserScenarioSchema } from '../../application/browser-scenario.js';
 import type { ScenarioV2Config, ScenarioV3Config } from '../../domain/config.js';
 
 export type Preset = 'fixed' | 'stochastic' | 'surge';
@@ -84,7 +84,7 @@ export function parseDraft(draft: Draft): FormResult {
     if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw) || !Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) {
       errors.push({ field, message: 'Enter a finite number within the safe integer range.' }); return NaN;
     }
-    return value;
+    return value === 0 ? 0 : value;
   };
   const horizon = numeric('horizonMs');
   if (draft.arrivalKind === 'phased' && Number.isFinite(horizon) && horizon < 5) {

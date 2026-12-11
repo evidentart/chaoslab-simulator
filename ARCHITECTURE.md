@@ -19,19 +19,19 @@ This is a source dependency map, not a mandate for an interface at every arrow. 
 | --- | --- | --- |
 | Domain | Versioned scenario config, request and component identifiers, lifecycle states, shared result types, config validation | Scheduling, UI, browser APIs |
 | Simulation | Logical clock, min-heap scheduler, seeded PRNG, handlers, two service states, metric accumulation, runtime invariants, bounded execution | React, transport, storage, wall-clock timing |
-| Application | Validate inputs, start/cancel a run, track its lifecycle, and hand off results | Queue mechanics and rendering |
-| Infrastructure | Worker runtime and browser adapter | Simulation decisions |
+| Application | Validate inputs, encode and decode scenario files, track runs, and hand off results | Queue mechanics and rendering |
+| Infrastructure | Worker runtime, Worker transport, and local browser file operations | Simulation decisions |
 | Presentation | React model overview, forms, controls, and result explanation | Mutating engine state or computing authoritative metrics |
 
-The feature/form layer parses text inputs and validates the draft with the browser scenario schema. The application controller revalidates run inputs and incoming Worker messages; the Worker runtime validates start messages before constructing the engine. Domain owns the versioned scenario schema and shared types, while simulation modules enforce runtime lifecycle, accounting, and resource invariants that parsing alone cannot guarantee. The engine constructor also accepts unknown input and parses it into a validated configuration; no browser environment is needed to test it. [ADR 0010](docs/adr/0010-scenario-file-format.md) specifies the proposed scenario file and validation contract. Import/export and browser storage remain planned.
+The form, scenario file codec, and run boundaries share the browser scenario schema. The application controller revalidates run inputs and incoming Worker messages. The Worker runtime validates start messages before constructing the engine. Domain owns the versioned scenario schema and shared types, and simulation modules enforce runtime lifecycle, accounting, and resource invariants. The engine also validates inputs in headless Node runs. [ADR 0010](docs/adr/0010-scenario-file-format.md) specifies the file contract.
 
 ## Run data flow
 
-1. UI edits a draft scenario. The feature/form layer parses and validates it, including integer time units and limits; the application controller revalidates it before starting. A rejected draft never reaches the engine.
+1. The visitor edits a draft or imports a local file. Import checks bytes, JSON structure, versions, and the full scenario before applying it. The validated import supplies the read-only preview, explicit Start, and Export directly. The previous editable draft is available through **Return to presets**.
 2. Application creates a `runId`, records the normalized config including seed and model version, and starts a run with the expected engine version. The core owns all mutable request, service, scheduler, and metric state for that run.
 3. The engine processes one event at a time in `(time, sequence)` order. A handler changes request/component state, schedules follow-up events, and updates metric accumulators at the same logical time. A step returns batch information, and the engine returns aggregate results after termination.
 4. The Worker runtime runs bounded chunks and derives its progress messages from processed-event counts and the engine's logical time; progress is not separate core-engine state. It posts structured-clone-safe messages. Chunk size affects responsiveness, never event order, random draws, or final results. The UI may redraw at any cadence; rendering time never advances simulation time.
-5. Application accepts messages only for the active `runId`. Presentation renders the returned result with its submitted configuration. A new run does not mutate an earlier result. Export is planned.
+5. Application accepts messages only for the active `runId`. Presentation renders the returned result with its submitted configuration. Export uses the active configuration and creates a local JSON download. File actions leave completed results available for inspection.
 
 The panel parses text inputs without coercing blanks to zero, then validates the version 2 draft (version 3 when an outage is enabled) with the browser scenario schema before starting. It renders the configuration embedded in the returned result. React creates and subscribes to the controller in an effect, starts runs only on a user action, and unsubscribes and disposes the controller in effect cleanup, including StrictMode replays.
 
@@ -90,8 +90,8 @@ The repository currently contains:
 src/
   domain/          config, schema, request states, shared result types
   simulation/      scheduler, rng, engine, service behavior, metrics
-  application/     run orchestration and commands
-  infrastructure/  Worker runtime and adapter
+  application/     run orchestration, browser validation, and scenario file codec
+  infrastructure/  Worker runtime and browser adapters for Worker and file operations
   features/        simulation form and result presentation
   components/      shared presentation icons
   app/             React entry point and styles
@@ -99,8 +99,8 @@ tests/             core fixtures and Node-based integration tests
 docs/adr/          accepted design decisions
 ```
 
-Keep the first engine as a small set of concrete modules. Add a component registry or plugin interface only when a second materially different component behavior proves the need. The modeled route is fixed, not an arbitrary editable topology. React Flow, Recharts, browser persistence, and import/export are planned options, not current components.
+Keep the first engine as a small set of concrete modules. Add a component registry or plugin interface only when a second materially different component behavior proves the need. The modeled route is fixed.
 
 ## Deployment and limits
 
-The Vite output is static; the current frontend build uses a relative base and bundles the Worker as an asset. Avoid server-only routing and relative Worker asset mistakes when hosting at `/` or a repository subpath. Browser storage and versioned exports are possible future features, not current guarantees. Large result traces stay out of the default path. Large simulations may hit CPU, memory, or tab suspension limits even with a Worker, so budgets and partial status remain visible to users.
+The Vite output is static, uses a relative base, and bundles the Worker as an asset. Scenario files are processed and downloaded locally, with no server or browser storage involved. Large simulations may hit CPU, memory, or tab suspension limits even with a Worker, so budgets and partial status remain visible to users.

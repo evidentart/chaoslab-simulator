@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src/app/**/*.tsx", "src/infrastructure/worker/worker-client.ts", "tests/worker-client.test.ts", "tests/simulation-view.test.ts"]
+  "include": ["src/app/**/*.tsx", "src/infrastructure/browser/scenario-file.ts", "src/infrastructure/worker/worker-client.ts", "tests/worker-client.test.ts", "tests/simulation-view.test.ts"]
 }

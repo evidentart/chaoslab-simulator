@@ -144,6 +144,6 @@ Natural completion requires all configured boundaries to execute as well as all 
 
 The runnable outage example has `T=10`, arrival gap 2, API duration 1, database duration 4, one slot and two queue places at each stage, and database outage `[3,6)`. It produces 5 offered, 2 completed, 2 rejected, 1 failed, zero unfinished, and stop time 15 ms. These are simulated fixture outcomes, not a benchmark.
 
-All result versions add failure counters and failed traffic buckets under engine `m3.0.0`; no-outage scenarios keep their previous event decisions, random draws, existing metrics, and source counts. Worker envelope version 1 remains unchanged and requires the matching engine version. There is no persisted export format to migrate. Retries, breakers, load balancing, and message queues remain separate future work.
+All result versions add failure counters and failed traffic buckets under engine `m3.0.0`. No-outage scenarios keep their previous event decisions, random draws, metrics, and source counts. Worker envelope version 1 requires the matching engine version. [Scenario JSON files](docs/adr/0010-scenario-file-format.md) carry the input model, seed, complete configuration, and budgets. Replay requires the same engine build and JavaScript environment, plus the same cancellation point for cancelled runs.
 
 Future service types can implement the same narrow admission/start/completion rules when their behavior genuinely differs. Preserve event and result versioning so adding them does not silently reinterpret old exports.

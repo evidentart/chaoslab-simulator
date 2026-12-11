@@ -5,6 +5,12 @@ import { runScenario } from '../src/simulation/engine.js';
 import { fixture } from './fixture.js';
 
 describe('simulation form', () => {
+  it('treats a typed signed zero as logical zero in the submitted configuration', () => {
+    const parsed = parseDraft({ ...presetDraft('fixed'), horizonMs: '-0', apiQueueCapacity: '-0' });
+    if (!parsed.ok) throw new Error('Expected valid zero values');
+    expect(parsed.config.arrival.horizonMs).toBe(0);
+    expect(parsed.config.api.queueCapacity).toBe(0);
+  });
   it('submits version 3 only when enabled and ignores disabled outage text', () => {
     const disabled = parseDraft({ ...presetDraft('fixed'), apiFailureAtMs: '', databaseRecoveryAtMs: 'invalid' });
     expect(disabled.ok && disabled.config.modelVersion).toBe(2);

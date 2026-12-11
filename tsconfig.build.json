@@ -6,5 +6,5 @@
     "rootDir": "."
   },
   "include": ["src/**/*.ts", "examples/**/*.ts"],
-  "exclude": ["tests", "dist", "node_modules", "src/infrastructure/worker/simulation.worker.ts", "src/infrastructure/worker/worker-client.ts"]
+  "exclude": ["tests", "dist", "node_modules", "src/infrastructure/browser/scenario-file.ts", "src/infrastructure/worker/simulation.worker.ts", "src/infrastructure/worker/worker-client.ts"]
 }

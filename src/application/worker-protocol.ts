@@ -1,23 +1,10 @@
 import { z } from 'zod';
-import { ENGINE_VERSION, scenarioSchema } from '../domain/config.js';
+import { ENGINE_VERSION } from '../domain/config.js';
 import { MAX_TRAFFIC_BUCKETS, type RunResult } from '../domain/types.js';
+import { browserScenarioSchema } from './browser-scenario.js';
 
+export { BROWSER_LIMITS, browserScenarioSchema } from './browser-scenario.js';
 export const PROTOCOL_VERSION = 1 as const;
-export const BROWSER_LIMITS = {
-  maxDrainMs: 10_000,
-  maxProcessedEvents: 30_000,
-  maxScheduledEvents: 30_000,
-  maxPendingEvents: 2_048,
-  maxRequests: 10_000,
-} as const;
-
-export const browserScenarioSchema = scenarioSchema.superRefine((config, context) => {
-  for (const key of Object.keys(BROWSER_LIMITS) as (keyof typeof BROWSER_LIMITS)[]) {
-    if (config.limits[key] > BROWSER_LIMITS[key]) {
-      context.addIssue({ code: 'custom', path: ['limits', key], message: 'Exceeds browser safety limit' });
-    }
-  }
-});
 
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const finite = z.number().finite().nonnegative();

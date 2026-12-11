@@ -16,5 +16,5 @@
     "noEmit": true
   },
   "include": ["src/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"],
-  "exclude": ["src/infrastructure/worker/simulation.worker.ts", "src/infrastructure/worker/worker-client.ts", "tests/worker-client.test.ts", "tests/simulation-view.test.ts"]
+  "exclude": ["src/infrastructure/browser/scenario-file.ts", "src/infrastructure/worker/simulation.worker.ts", "src/infrastructure/worker/worker-client.ts", "tests/worker-client.test.ts", "tests/simulation-view.test.ts"]
 }

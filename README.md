@@ -32,9 +32,10 @@ Available today:
 - Validated configuration, execution budgets, drain limits, and labeled partial results for truncation or cancellation.
 - Event-derived request, latency, throughput, utilization, and queue-length summaries, with Node-based model tests and runnable examples.
 - A responsive browser workbench with Fixed workload, Stochastic workload, and Traffic surge presets, editable configuration, cancellation, and simulated results. Traffic surge varies arrivals across five phases (10 → 25 → 100 → 25 → 10 requests/s nominally) against a bounded database queue, producing real overload and recovery.
+- Local import and export of versioned JSON scenario files, including the seed, model version, phase schedule, outages, and execution limits.
 - A results dashboard with compact KPIs, Request Activity, and supporting System Model, Service Utilization, and Request Outcomes cards. All workloads default to Rate trend and also offer Activity heatmap, Interval counts, and Pie chart; explicit chart selection persists across runs in the page session. Heatmap intensity is relative to each series, and rates use exact counts over whole source buckets. Connections are visual guides. At most 24 rate windows are plotted; all 128 or fewer source buckets remain available through keyboard inspection and the exact table. Drain events are included; partial runs exclude their incomplete final source bucket from rates.
 
-Planned separately are scenario persistence and export. Retries, circuit breakers, load balancing, and richer topologies are exploratory; they are not implemented. See the [roadmap](ROADMAP.md).
+Optional browser persistence is planned separately. The [roadmap](ROADMAP.md) lists exploratory simulation features.
 
 Enable **Schedule API outage** or **Schedule database outage** within a service's controls to set absolute integer failure/recovery times. Require `0 <= failure < recovery <= horizon + drain`. A failure wins a tied completion; recovery precedes tied admission. All scheduled boundaries run before natural completion. Reset or choosing a preset disables outages. The outcome pie and exact activity views include a separate Failed category when an outage is configured. These are simulated volatile-work failures, not durable database crash recovery.
 
@@ -56,6 +57,8 @@ npm run dev
 ```
 
 Open the local address printed by Vite, choose a preset, and select **Start simulation**. Enter integer fields using whole-number digits. **Show field guidance** reveals input hints; configuration can be collapsed and reopened. Use **Chart type** to choose Rate trend, Interval counts, Activity heatmap, or Pie chart. The pie uses completed, rejected, failed (when outages are configured), and unfinished requests as mutually exclusive parts of the offered cohort. **Additional analysis** opens by default for completed runs and can be collapsed. Expand **Traffic inspection** below the analysis cards for keyboard rate-window and source-bucket selectors, the chart explanation, and the exact-data table. Configuration and results remain in the page's memory. The production build uses `npm run build:frontend`; building or running locally does not deploy the site.
+
+Select **Export Scenario** to download the active configuration as JSON. **Import Scenario** opens a local file and shows a read-only preview when validation succeeds. Select **Start simulation** to run it, or **Return to presets** to restore your previous draft. A failed import preserves your draft and results. Scenario files contain configuration only and require the matching engine version. See [ADR 0010](docs/adr/0010-scenario-file-format.md).
 
 Run the project checks with:
 
@@ -91,7 +94,7 @@ The browser runner caps each run at 10,000 requests, 30,000 processed and schedu
 
 ## Roadmap
 
-The baseline engine, browser runner, and results dashboard are implemented. Broader accessibility review remains open. Scheduled service failure and recovery is implemented; scenario import/export and optional local persistence are planned; retries, circuit breakers, and richer topologies remain exploratory. See [ROADMAP.md](ROADMAP.md).
+The baseline engine, browser runner, results dashboard, scheduled service outages, and scenario import/export are implemented. Broader accessibility review remains open. Optional local persistence is planned. See [ROADMAP.md](ROADMAP.md).
 
 ## Documentation
 

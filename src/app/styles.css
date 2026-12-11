@@ -509,6 +509,11 @@ body { background:radial-gradient(ellipse at 65% 0,#142c50 0,transparent 60%),#0
 .runner-actions { gap:8px; margin-top:16px; }
 .runner-actions button { padding:9px 12px; font-size:12px; min-height:42px; }
 .runner-actions .primary-button { background:linear-gradient(110deg,#54ebc0,#32d8a6); border-color:#76edca; padding-inline:16px; box-shadow:0 0 18px #36e4b020; }
+.imported-configuration { min-width: 0; border: 1px solid #4d6179; border-radius: 8px; padding: 12px; }
+.imported-configuration h3 { font-size: 14px; margin: 0 0 8px; }
+.imported-configuration pre { margin: 0; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.scenario-file-feedback { margin: 8px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+.scenario-file-feedback:empty { margin: 0; }
 .run-status { margin-top:14px; padding-top:12px; }
 .runner-note { font-size:12px; margin:12px 0 0; }
 .simulation-heading { display:flex; align-items:center; justify-content:space-between; margin:2px 0 14px; gap:12px; }
