@@ -4,7 +4,7 @@
 
 <h1 align="center">ChaosLab</h1>
 
-<p align="center"><strong>An open-source distributed-systems simulator.</strong></p>
+<p align="center"><strong>An open-source distributed-systems simulator evolving into a failure-investigation learning lab.</strong></p>
 
 <p align="center"><a href="https://evidentart.github.io/chaoslab-simulator/"><strong>Launch ChaosLab</strong></a></p>
 
@@ -35,7 +35,7 @@ Available today:
 - Local import and export of versioned JSON scenario files, including the seed, model version, phase schedule, outages, and execution limits.
 - A results dashboard with compact KPIs, Request Activity, and supporting System Model, Service Utilization, and Request Outcomes cards. All workloads default to Rate trend and also offer Activity heatmap, Interval counts, and Pie chart; explicit chart selection persists across runs in the page session. Heatmap intensity is relative to each series, and rates use exact counts over whole source buckets. Connections are visual guides. At most 24 rate windows are plotted; all 128 or fewer source buckets remain available through keyboard inspection and the exact table. Drain events are included; partial runs exclude their incomplete final source bucket from rates.
 
-Optional browser persistence is planned separately. The [roadmap](ROADMAP.md) lists exploratory simulation features.
+The next priority is a guided investigation of a simulated database failure and its API symptoms. The planned lesson will ask learners to inspect evidence, form hypotheses, change one condition, replay comparable experiments, and explain the outcomes and tradeoffs. Guided investigations and built-in before/after comparison are not yet implemented. See the [roadmap](ROADMAP.md).
 
 Enable **Schedule API outage** or **Schedule database outage** within a service's controls to set absolute integer failure/recovery times. Require `0 <= failure < recovery <= horizon + drain`. A failure wins a tied completion; recovery precedes tied admission. All scheduled boundaries run before natural completion. Reset or choosing a preset disables outages. The outcome pie and exact activity views include a separate Failed category when an outage is configured. These are simulated volatile-work failures, not durable database crash recovery.
 
@@ -94,7 +94,7 @@ The browser runner caps each run at 10,000 requests, 30,000 processed and schedu
 
 ## Roadmap
 
-The baseline engine, browser runner, results dashboard, scheduled service outages, and scenario import/export are implemented. Broader accessibility review remains open. Optional local persistence is planned. See [ROADMAP.md](ROADMAP.md).
+The baseline engine, browser runner, results dashboard, scheduled service outages, and scenario import/export are implemented. The next milestone is one guided investigation, tested with 5–10 uncoached developers or students before expanding. Broader accessibility review remains open. See [ROADMAP.md](ROADMAP.md).
 
 ## Documentation
 

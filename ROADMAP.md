@@ -13,14 +13,22 @@ This roadmap describes implemented and planned capabilities, not delivery dates 
 - **Deterministic service failure and recovery:** model version 3 implements one optional outage per service, loss of active/queued work, unavailable admission rejection, empty-capacity recovery, failed outcomes, and bounded observed-outage summaries. Existing no-outage scenarios retain their behavior; see ADR 0009 and the implementation evidence.
 - **Scenario import/export:** local versioned JSON files preserve the complete validated configuration for read-only preview, explicit Start, and re-export. See ADR 0010.
 
-## Upcoming
+## Next priority: one guided investigation
+
+Design one database-related failure investigation that starts with observable API symptoms. First verify a concrete incident against existing simulation behavior and available evidence: the current model supports a scheduled database outage, failed work, and rejected admissions, but does not model an API thread blocked on a database call. Do not imply production fidelity or invent symptoms the engine does not produce.
+
+The planned experience should guide learners through symptoms and evidence, competing hypotheses, a controlled change to one condition, reproducible replay, before/after comparison, and explanations of outcomes and tradeoffs. Define comparable configurations, seeds, measurement windows, and replay limits before drawing conclusions. Add comparison or request-level evidence only if it improves the lesson and follows from actual simulation events. These investigation and comparison capabilities are not implemented today.
+
+Test the investigation with 5–10 uncoached developers or students, observe where they struggle, and use the findings to improve it before expanding to more challenges. Favor a focused addition to the existing workbench over a major redesign.
+
+## Other ongoing work
 
 - **Web experience:** complete broader accessibility review, including documented native browser zoom observations and screen-reader testing. Chrome tests cover the production runner at both static base paths, keyboard interactions, and responsive layouts.
 
 ## Planned later
 
 - **Optional local persistence:** bounded browser storage for scenarios.
-- Controlled scenario comparisons and experiment analysis after their model and measurement rules are specified.
+- Broader experiment analysis beyond the first investigation, informed by its evaluation and specified measurement rules.
 
 ## Exploratory
 
