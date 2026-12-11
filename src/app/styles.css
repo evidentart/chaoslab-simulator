@@ -727,6 +727,21 @@ body { background:radial-gradient(ellipse at 65% 0,#142c50 0,transparent 60%),#0
 
 /* Results composition: compact summary, a full-width primary plot, supporting row. */
 .workbench-results { container-type:inline-size; }
+
+.workbench[hidden] { display:none; }
+.runner .investigation-entry { margin:0 0 12px; }
+.investigation { padding:clamp(12px, 3vw, 28px); line-height:1.6; }
+.investigation h1, .investigation h3 { margin:0; line-height:1.25; }
+.investigation > section { margin-top:20px; }
+.investigation .investigation-navigation { margin:12px 0 18px; }
+.investigation [tabindex="-1"]:focus { outline:2px solid #78e7ff; outline-offset:4px; }
+.investigation [role="status"]:empty { margin:0; }
+.investigation-choices { min-inline-size:0; margin:14px 0; padding:8px 12px; border:1px solid #4d6179; border-radius:8px; }
+.investigation-choices label { display:block; padding-block:4px; }
+.investigation-table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; }
+.investigation-table caption { text-align:left; padding-block:8px; }
+.investigation-table th, .investigation-table td { text-align:left; border-bottom:1px solid #4d6179; padding:8px 4px; overflow-wrap:anywhere; }
+.investigation-table th:first-child { width:40%; }
 .runner-results { gap:16px; }
 .runner-results .result-heading { padding:12px 16px; background:#10263a; border:1px solid #2c465d; border-radius:10px; }
 .runner-results .result-metadata { margin:0; padding-inline:2px; }

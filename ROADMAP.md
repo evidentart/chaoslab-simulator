@@ -12,14 +12,11 @@ This roadmap describes implemented and planned capabilities, not delivery dates 
 
 - **Deterministic service failure and recovery:** model version 3 implements one optional outage per service, loss of active/queued work, unavailable admission rejection, empty-capacity recovery, failed outcomes, and bounded observed-outage summaries. Existing no-outage scenarios retain their behavior; see ADR 0009 and the implementation evidence.
 - **Scenario import/export:** local versioned JSON files preserve the complete validated configuration for read-only preview, explicit Start, and re-export. See ADR 0010.
+- **First guided investigation:** follow a drop in end-to-end completions under steady traffic, inspect API and database evidence, and compare the incident with earlier database recovery. The lesson uses event-derived results from two complete browser Worker runs.
 
-## Next priority: one guided investigation
+## Next priority: evaluate the guided investigation
 
-Design one database-related failure investigation that starts with observable API symptoms. First verify a concrete incident against existing simulation behavior and available evidence: the current model supports a scheduled database outage, failed work, and rejected admissions, but does not model an API thread blocked on a database call. Do not imply production fidelity or invent symptoms the engine does not produce.
-
-The planned experience should guide learners through symptoms and evidence, competing hypotheses, a controlled change to one condition, reproducible replay, before/after comparison, and explanations of outcomes and tradeoffs. Define comparable configurations, seeds, measurement windows, and replay limits before drawing conclusions. Add comparison or request-level evidence only if it improves the lesson and follows from actual simulation events. These investigation and comparison capabilities are not implemented today.
-
-Test the investigation with 5–10 uncoached developers or students, observe where they struggle, and use the findings to improve it before expanding to more challenges. Favor a focused addition to the existing workbench over a major redesign.
+Test the investigation with 5–10 uncoached developers or students before adding more challenges. Aim for at least 80% to identify the failing stage, cite evidence, and explain why earlier recovery reduces rejections while leaving the initial work loss unchanged. Revise recurring points of confusion before expanding.
 
 ## Other ongoing work
 

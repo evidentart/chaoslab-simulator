@@ -2,12 +2,11 @@
 
 The headless engine, stochastic inputs, scheduled service outages, Worker lifecycle, browser workbench, and results dashboard are implemented. The fixed route, distributions, metrics, and limitations are specified in [SIMULATION_MODELS.md](SIMULATION_MODELS.md). Independent accessibility and usability review remains incomplete; see [the accessibility review](docs/accessibility-review.md).
 
-## Next milestone: guided failure investigation (planned)
+## Guided failure investigation
 
-1. Establish a reproducible database-related incident using existing engine behavior. Verify that its API-facing symptoms and proposed evidence follow from actual events and metrics; the model releases the API slot on database handoff and does not model a blocked API thread. If the current model cannot support the intended lesson, revise the lesson before proposing new simulation semantics.
-2. Design a guided sequence around symptoms, evidence, hypotheses, and an experiment that changes one condition. Specify the baseline and intervention, seed, engine build, runtime, measurement windows, and interpretation of partial runs. Replay is subject to the existing same-configuration and runtime limits; cancellation also requires the same cancellation point.
-3. Make before/after outcomes and their tradeoffs understandable using existing results where possible. Add comparison or request-level evidence only when it materially improves the lesson and can be supported by bounded, event-derived behavior. Built-in comparisons and guided investigations are not implemented yet.
-4. Test with 5–10 uncoached developers or students, record observations and improve the investigation before expanding to further challenges. Preserve the existing static browser-side architecture and avoid a major redesign.
+The browser guide uses a model-3 database outage under fixed traffic. Learners inspect intervals, review stage counters, choose an explanation, and predict the effect of moving database recovery earlier. The guide derives the replay from the baseline by changing only recovery time. It compares complete, browser-validated results with matching cohort and observation window. Interrupted runs provide retry feedback, and exiting the guide ends its Worker and restores the sandbox. See [SIMULATION_MODELS.md](SIMULATION_MODELS.md) for the fixture and expected measurements.
+
+The remaining milestone is a pilot with 5–10 uncoached developers or students. Aim for at least 80% to identify the failing stage, cite evidence, and explain the differing effects on rejected and failed work. Use recurring points of confusion to revise the lesson before adding more investigations.
 
 See [ROADMAP.md](ROADMAP.md) for priorities and [SIMULATION_MODELS.md](SIMULATION_MODELS.md) for the current model's semantics and limits.
 

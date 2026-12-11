@@ -35,6 +35,8 @@ The form, scenario file codec, and run boundaries share the browser scenario sch
 
 The panel parses text inputs without coercing blanks to zero, then validates the version 2 draft (version 3 when an outage is enabled) with the browser scenario schema before starting. It renders the configuration embedded in the returned result. React creates and subscribes to the controller in an effect, starts runs only on a user action, and unsubscribes and disposes the controller in effect cleanup, including StrictMode replays.
 
+The guided database investigation reuses that controller and the traffic chart. Its feature-local state retains the complete incident while the intervention runs, and checks both result identities before displaying a comparison. The sandbox may enter the guide once its run and file read are idle. The guide uses its own controller during that visit, disposes it on exit, and restores the sandbox view and focus. Guide state and results live only in page memory.
+
 ## Worker contract
 
 Use one dedicated Worker for a run. Messages are discriminated unions with `protocolVersion` and `runId`:

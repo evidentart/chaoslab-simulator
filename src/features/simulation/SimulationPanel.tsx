@@ -7,6 +7,7 @@ import type { ScenarioConfig } from '../../domain/config.js';
 import { downloadScenarioFile, readScenarioFile } from '../../infrastructure/browser/scenario-file.js';
 import { createBrowserSimulationController } from '../../infrastructure/worker/worker-client.js';
 import { fieldLabels, parseDraft, presetDraft, type ArrivalKind, type Draft, type DurationKind, type FormError, type NumericField, type Preset } from './form.js';
+import { InvestigationPanel } from './InvestigationPanel.js';
 import { SimulationResults } from './SimulationResults.js';
 import type { ChartView } from './TrafficChart.js';
 
@@ -68,6 +69,7 @@ function ServiceFields({ service, draft, errors, onChange, onKindChange, onOutag
 }
 
 export function SimulationPanel() {
+  const [investigationOpen, setInvestigationOpen] = useState(false);
   const [configurationOpen, setConfigurationOpen] = useState(true);
   const [guidanceOpen, setGuidanceOpen] = useState(false);
   const [preset, setPreset] = useState<Preset>('fixed');
@@ -87,6 +89,8 @@ export function SimulationPanel() {
   const presetRef = useRef<HTMLSelectElement>(null);
   const importRequest = useRef(0);
   const focusPreset = useRef(false);
+  const investigationButtonRef = useRef<HTMLButtonElement>(null);
+  const returningFromInvestigation = useRef(false);
 
   useEffect(() => {
     const controller = createBrowserSimulationController();
@@ -102,6 +106,13 @@ export function SimulationPanel() {
       presetRef.current?.focus();
     }
   }, [importedConfig]);
+
+  useEffect(() => {
+    if (!investigationOpen && returningFromInvestigation.current) {
+      returningFromInvestigation.current = false;
+      investigationButtonRef.current?.focus();
+    }
+  }, [investigationOpen]);
 
   const active = run !== null && activeStatuses.includes(run.status);
   const current = importedConfig === null ? parseDraft(draft) : { ok: true as const, config: importedConfig };
@@ -205,9 +216,13 @@ export function SimulationPanel() {
     setErrors([]);
   };
 
-  return <section className={`workbench${configurationOpen ? '' : ' configuration-collapsed'}`} id="simulation" aria-labelledby="runner-title">
+  return <>
+    <section className={`workbench${configurationOpen ? '' : ' configuration-collapsed'}`} id="simulation" aria-labelledby="runner-title" hidden={investigationOpen}>
     <nav className="dashboard-nav" aria-label="Simulation navigation"><a href="#simulation" title="Configuration" onClick={() => setConfigurationOpen(true)}><span aria-hidden="true">⚙</span><span>Configure</span></a><a href="#results-area" title="Results"><span aria-hidden="true">▥</span><span>Results</span></a><a href="#architecture-title"><DashboardIcon name="route" /><span>Model</span></a><a href="#concepts-title"><DashboardIcon name="notes" /><span>Notes</span></a></nav>
     <div className={`panel runner${guidanceOpen ? ' show-guidance' : ''}`}>
+    <div className="runner-actions investigation-entry">
+      <button ref={investigationButtonRef} type="button" disabled={fileActionsDisabled || readingFile} onClick={() => setInvestigationOpen(true)}>Investigate a request drop</button>
+    </div>
     <button type="button" className="configuration-toggle" aria-expanded={configurationOpen} aria-controls="configuration-content" onClick={() => setConfigurationOpen(!configurationOpen)}>{configurationOpen ? 'Hide configuration' : 'Show configuration'}</button>
     <div id="configuration-content" hidden={!configurationOpen}>
     <button className="guidance-toggle" type="button" aria-pressed={guidanceOpen} onClick={() => setGuidanceOpen(!guidanceOpen)}>{guidanceOpen ? 'Hide field guidance' : 'Show field guidance'}</button>
@@ -256,5 +271,10 @@ export function SimulationPanel() {
     <div className="workbench-results" id="results-area" tabIndex={-1}>{!run?.result && <header className="simulation-heading"><div><h1>Simulation Analytics</h1><p>Event-derived results from your browser-side simulation.</p></div></header>}
       {run?.result ? <SimulationResults result={run.result} draftChanged={draftChanged} preferredView={chartView} onViewChange={setChartView} /> : <section className="results-empty panel" aria-labelledby="empty-results-title"><p className="section-label">SIMULATED RESULTS</p><h2 id="empty-results-title">Your analysis starts here</h2><p>{active ? 'Simulation in progress. Results will appear when the run ends.' : run?.error ? 'The run could not produce results. Check the message and try again.' : 'Configure your workload and run the simulation to explore request activity and service pressure.'}</p><div className="empty-path" aria-hidden="true">◌ <span>→</span> ◇ <span>→</span> ◌</div><p>Results describe the simulated model, not real infrastructure.</p></section>}
     </div>
-  </section>;
+    </section>
+    {investigationOpen && <InvestigationPanel onExit={() => {
+      returningFromInvestigation.current = true;
+      setInvestigationOpen(false);
+    }} />}
+  </>;
 }
