@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resultSchema } from '../src/application/worker-protocol.js';
 import type { ScenarioV3Config } from '../src/domain/config.js';
-import { investigationScenarios, isCompleteInvestigationRun } from '../src/features/simulation/investigation.js';
+import { investigationScenarios, isCompleteInvestigationRun, outageOffered } from '../src/features/simulation/investigation.js';
 import { runScenario, SimulationEngine } from '../src/simulation/engine.js';
 
 const { incident, replay } = investigationScenarios;
@@ -35,7 +35,7 @@ describe('guided database investigation', () => {
     });
     expect(result.offered).toBe(result.completed + result.rejected + result.failed + result.unfinished);
     expect(resultSchema.parse(result)).toEqual(result);
-    expect(isCompleteInvestigationRun(result, attempt)).toBe(true);
+    expect(isCompleteInvestigationRun(result, config, outageOffered)).toBe(true);
     const bucketAt = (startMs: number) => result.traffic.buckets.find((bucket) => bucket.startMs === startMs);
     expect(bucketAt(2944)).toMatchObject({ offered: 2, completed: 2, rejected: 0, failed: 0 });
     expect(bucketAt(3072)).toMatchObject({ offered: 2, completed: 0, rejected: 2, failed: 1 });
@@ -62,9 +62,9 @@ describe('guided database investigation', () => {
     engine.cancel();
     const truncated = runScenario({ ...incident, limits: { ...incident.limits, maxProcessedEvents: 17 } });
     const baseline = runScenario(incident);
-    expect(isCompleteInvestigationRun(null, 'incident')).toBe(false);
-    expect(isCompleteInvestigationRun(baseline, 'replay')).toBe(false);
-    expect(isCompleteInvestigationRun(runScenario(replay), 'incident')).toBe(false);
+    expect(isCompleteInvestigationRun(null, incident, outageOffered)).toBe(false);
+    expect(isCompleteInvestigationRun(baseline, replay, outageOffered)).toBe(false);
+    expect(isCompleteInvestigationRun(runScenario(replay), incident, outageOffered)).toBe(false);
     for (const result of [
       engine.result(), truncated,
       { ...baseline, engineVersion: 'm2.2.0' },
@@ -73,7 +73,7 @@ describe('guided database investigation', () => {
       { ...baseline, unfinished: 1 },
       { ...baseline, config: { ...incident, seed: 43 } },
     ]) {
-      expect(isCompleteInvestigationRun(result, 'incident')).toBe(false);
+      expect(isCompleteInvestigationRun(result, incident, outageOffered)).toBe(false);
     }
   });
 });

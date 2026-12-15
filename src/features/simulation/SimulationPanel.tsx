@@ -8,6 +8,8 @@ import { downloadScenarioFile, readScenarioFile } from '../../infrastructure/bro
 import { createBrowserSimulationController } from '../../infrastructure/worker/worker-client.js';
 import { fieldLabels, parseDraft, presetDraft, type ArrivalKind, type Draft, type DurationKind, type FormError, type NumericField, type Preset } from './form.js';
 import { InvestigationPanel } from './InvestigationPanel.js';
+import { outageLesson } from './outageLesson.js';
+import { saturationLesson } from './saturationLesson.js';
 import { SimulationResults } from './SimulationResults.js';
 import type { ChartView } from './TrafficChart.js';
 
@@ -69,7 +71,7 @@ function ServiceFields({ service, draft, errors, onChange, onKindChange, onOutag
 }
 
 export function SimulationPanel() {
-  const [investigationOpen, setInvestigationOpen] = useState(false);
+  const [investigation, setInvestigation] = useState<'outage' | 'saturation' | null>(null);
   const [configurationOpen, setConfigurationOpen] = useState(true);
   const [guidanceOpen, setGuidanceOpen] = useState(false);
   const [preset, setPreset] = useState<Preset>('fixed');
@@ -89,8 +91,9 @@ export function SimulationPanel() {
   const presetRef = useRef<HTMLSelectElement>(null);
   const importRequest = useRef(0);
   const focusPreset = useRef(false);
-  const investigationButtonRef = useRef<HTMLButtonElement>(null);
-  const returningFromInvestigation = useRef(false);
+  const outageButtonRef = useRef<HTMLButtonElement>(null);
+  const saturationButtonRef = useRef<HTMLButtonElement>(null);
+  const returningFromInvestigation = useRef<typeof investigation>(null);
 
   useEffect(() => {
     const controller = createBrowserSimulationController();
@@ -108,11 +111,12 @@ export function SimulationPanel() {
   }, [importedConfig]);
 
   useEffect(() => {
-    if (!investigationOpen && returningFromInvestigation.current) {
-      returningFromInvestigation.current = false;
-      investigationButtonRef.current?.focus();
+    const previous = returningFromInvestigation.current;
+    if (investigation === null && previous !== null) {
+      returningFromInvestigation.current = null;
+      (previous === 'outage' ? outageButtonRef : saturationButtonRef).current?.focus();
     }
-  }, [investigationOpen]);
+  }, [investigation]);
 
   const active = run !== null && activeStatuses.includes(run.status);
   const current = importedConfig === null ? parseDraft(draft) : { ok: true as const, config: importedConfig };
@@ -217,11 +221,12 @@ export function SimulationPanel() {
   };
 
   return <>
-    <section className={`workbench${configurationOpen ? '' : ' configuration-collapsed'}`} id="simulation" aria-labelledby="runner-title" hidden={investigationOpen}>
+    <section className={`workbench${configurationOpen ? '' : ' configuration-collapsed'}`} id="simulation" aria-labelledby="runner-title" hidden={investigation !== null}>
     <nav className="dashboard-nav" aria-label="Simulation navigation"><a href="#simulation" title="Configuration" onClick={() => setConfigurationOpen(true)}><span aria-hidden="true">⚙</span><span>Configure</span></a><a href="#results-area" title="Results"><span aria-hidden="true">▥</span><span>Results</span></a><a href="#architecture-title"><DashboardIcon name="route" /><span>Model</span></a><a href="#concepts-title"><DashboardIcon name="notes" /><span>Notes</span></a></nav>
     <div className={`panel runner${guidanceOpen ? ' show-guidance' : ''}`}>
     <div className="runner-actions investigation-entry">
-      <button ref={investigationButtonRef} type="button" disabled={fileActionsDisabled || readingFile} onClick={() => setInvestigationOpen(true)}>Investigate a request drop</button>
+      <button ref={outageButtonRef} type="button" disabled={fileActionsDisabled || readingFile} onClick={() => setInvestigation('outage')}>Investigate a request drop</button>
+      <button ref={saturationButtonRef} type="button" disabled={fileActionsDisabled || readingFile} onClick={() => setInvestigation('saturation')}>Investigate requests rejected under load</button>
     </div>
     <button type="button" className="configuration-toggle" aria-expanded={configurationOpen} aria-controls="configuration-content" onClick={() => setConfigurationOpen(!configurationOpen)}>{configurationOpen ? 'Hide configuration' : 'Show configuration'}</button>
     <div id="configuration-content" hidden={!configurationOpen}>
@@ -272,9 +277,9 @@ export function SimulationPanel() {
       {run?.result ? <SimulationResults result={run.result} draftChanged={draftChanged} preferredView={chartView} onViewChange={setChartView} /> : <section className="results-empty panel" aria-labelledby="empty-results-title"><p className="section-label">SIMULATED RESULTS</p><h2 id="empty-results-title">Your analysis starts here</h2><p>{active ? 'Simulation in progress. Results will appear when the run ends.' : run?.error ? 'The run could not produce results. Check the message and try again.' : 'Configure your workload and run the simulation to explore request activity and service pressure.'}</p><div className="empty-path" aria-hidden="true">◌ <span>→</span> ◇ <span>→</span> ◌</div><p>Results describe the simulated model, not real infrastructure.</p></section>}
     </div>
     </section>
-    {investigationOpen && <InvestigationPanel onExit={() => {
-      returningFromInvestigation.current = true;
-      setInvestigationOpen(false);
+    {investigation !== null && <InvestigationPanel key={investigation} lesson={investigation === 'outage' ? outageLesson : saturationLesson} onExit={() => {
+      returningFromInvestigation.current = investigation;
+      setInvestigation(null);
     }} />}
   </>;
 }

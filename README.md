@@ -37,6 +37,8 @@ Available today:
 
 Select **Investigate a request drop** in the workbench to inspect a simulated incident, weigh hypotheses, and compare two runs that differ only in database recovery time. The guide runs locally and keeps its comparison in page memory. The learner pilot remains on the [roadmap](ROADMAP.md).
 
+Select **Investigate requests rejected under load** to see how a database queue fills while both services stay up. Predict what a larger queue will do, then compare rejection, wait, utilization, and completed-request latency across two runs.
+
 Enable **Schedule API outage** or **Schedule database outage** within a service's controls to set absolute integer failure/recovery times. Require `0 <= failure < recovery <= horizon + drain`. A failure wins a tied completion; recovery precedes tied admission. All scheduled boundaries run before natural completion. Reset or choosing a preset disables outages. The outcome pie and exact activity views include a separate Failed category when an outage is configured. These are simulated volatile-work failures, not durable database crash recovery.
 
 ## Getting started

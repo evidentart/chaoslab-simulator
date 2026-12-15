@@ -152,4 +152,12 @@ Both runs offer 128 requests, all accepted at the API stage. The incident has 95
 
 All result versions add failure counters and failed traffic buckets under engine `m3.0.0`. No-outage scenarios keep their previous event decisions, random draws, metrics, and source counts. Worker envelope version 1 requires the matching engine version. [Scenario JSON files](docs/adr/0010-scenario-file-format.md) carry the input model, seed, complete configuration, and budgets. Replay requires the same engine build and JavaScript environment, plus the same cancellation point for cancelled runs.
 
+### Guided database saturation
+
+This model-3 investigation uses seed 42 and keeps both services up. It offers fixed gaps of 64, 16, and 64 ms across three consecutive 2,048 ms phases starting at zero. The API has one slot with 8 ms service time and four waiting places. The database has one slot with 32 ms service time. The replay increases database waiting places from four to twelve. Both runs allow 384 requests, 768 scheduled and 768 processed events, 16 pending events, and 512 ms of drain.
+
+All 192 requests are accepted at the API stage. The incident completes 132 requests and rejects 60 at the database. The replay completes 140 and rejects 52. Both runs have zero failed and unfinished requests. Mean database wait for requests that started increases from 64 to 192 ms. Mean latency for completed requests increases from 104 to 232 ms, and the maximum increases from 168 to 424 ms.
+
+Both runs record 64 offered, 32 completed, and 32 rejected over the same whole source buckets in `[3072,4096)` ms. The extra waiting places delay the first rejection and let the database process more requests as traffic subsides. One slot at 32 ms still provides up to 31.25 requests per second against 62.5 offered per second during the burst. Over the full arrival window, database utilization increases from 68.75% to 72.92% and mean queue length increases from 1.375 to 4.375 waiting requests.
+
 Future service types can implement the same narrow admission/start/completion rules when their behavior genuinely differs. Preserve event and result versioning so adding them does not silently reinterpret old exports.

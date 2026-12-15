@@ -10,6 +10,8 @@ The remaining milestone is a pilot with 5–10 uncoached developers or students.
 
 See [ROADMAP.md](ROADMAP.md) for priorities and [SIMULATION_MODELS.md](SIMULATION_MODELS.md) for the current model's semantics and limits.
 
+The database saturation investigation shares the guide flow and compares four and twelve database waiting places under the same phased burst. Its results use whole traffic buckets for the mid-burst interval, time-weighted resource metrics over the arrival window, and wait and latency summaries for their respective populations. Each guide compares complete results for its own fixture and keeps the baseline available for retry after an interrupted intervention.
+
 ## Current validation evidence
 
 Scenario import/export (2026-12-10, local working tree based on `cfca098`): ADR 0010 files preserve models 1–3, custom phases, outage settings, seeds, and browser budgets. The codec enforces UTF-8, structure, token spelling, version compatibility, shared browser limits, and lossless export. The workbench shows validated imports read-only, leaves previous results available, starts only on explicit request, and restores the preceding draft through **Return to presets**.

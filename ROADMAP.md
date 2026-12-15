@@ -13,10 +13,13 @@ This roadmap describes implemented and planned capabilities, not delivery dates 
 - **Deterministic service failure and recovery:** model version 3 implements one optional outage per service, loss of active/queued work, unavailable admission rejection, empty-capacity recovery, failed outcomes, and bounded observed-outage summaries. Existing no-outage scenarios retain their behavior; see ADR 0009 and the implementation evidence.
 - **Scenario import/export:** local versioned JSON files preserve the complete validated configuration for read-only preview, explicit Start, and re-export. See ADR 0010.
 - **First guided investigation:** follow a drop in end-to-end completions under steady traffic, inspect API and database evidence, and compare the incident with earlier database recovery. The lesson uses event-derived results from two complete browser Worker runs.
+- **Database saturation investigation:** locate queue-full rejections during a burst and compare how a larger database queue affects completions, waiting, and latency.
 
-## Next priority: evaluate the guided investigation
+## Next priority: evaluate the guided investigations
 
 Test the investigation with 5–10 uncoached developers or students before adding more challenges. Aim for at least 80% to identify the failing stage, cite evidence, and explain why earlier recovery reduces rejections while leaving the initial work loss unchanged. Revise recurring points of confusion before expanding.
+
+For the saturation lesson, ask learners to identify queue-full rejections and explain how a larger queue can admit more requests while increasing latency and leaving processing capacity fixed. The learner pilot and manual UX and accessibility review are deferred.
 
 ## Other ongoing work
 
