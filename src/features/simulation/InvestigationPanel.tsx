@@ -10,6 +10,7 @@ export interface InvestigationLesson {
   readonly title: string;
   readonly intro: string;
   readonly activityPrompt: string;
+  readonly Symptoms?: ComponentType<{ incident: RunResult }>;
   readonly scenarios: { readonly incident: ScenarioConfig; readonly replay: ScenarioConfig };
   readonly expectedOffered: number;
   readonly hypotheses: readonly { readonly label: string; readonly feedback: string }[];
@@ -24,7 +25,7 @@ export interface InvestigationLesson {
 }
 
 export function InvestigationPanel({ lesson, onExit }: { lesson: InvestigationLesson; onExit: () => void }) {
-  const { scenarios, expectedOffered, hypotheses, Evidence, Comparison } = lesson;
+  const { scenarios, expectedOffered, hypotheses, Symptoms, Evidence, Comparison } = lesson;
   const [run, setRun] = useState<RunState | null>(null);
   const [baseline, setBaseline] = useState<RunResult | null>(null);
   const [evidenceOpen, setEvidenceOpen] = useState(false);
@@ -107,6 +108,7 @@ export function InvestigationPanel({ lesson, onExit }: { lesson: InvestigationLe
     {incident && <>
       <section aria-labelledby="investigation-symptoms">
         <h3 id="investigation-symptoms">Inspect request activity</h3>
+        {Symptoms && <Symptoms incident={incident} />}
         <p>{lesson.activityPrompt}</p>
         <TrafficChart result={incident} preferredView="bars" />
         {!evidenceOpen && <div className="runner-actions">

@@ -46,6 +46,25 @@ export const saturationScenarios = {
 };
 
 export const saturationOffered = 192;
+const latency = {
+  modelVersion: 3,
+  seed: 42,
+  arrival: { kind: 'phased', horizonMs: 6144, phases: [
+    { startMs: 0, gapMs: 128 }, { startMs: 2048, gapMs: 32 }, { startMs: 3072, gapMs: 128 },
+  ] },
+  api: { capacity: 1, queueCapacity: 16, duration: { kind: 'fixed', durationMs: 48 } },
+  database: { capacity: 1, queueCapacity: 4, duration: { kind: 'fixed', durationMs: 16 } },
+  outages: { api: null, database: null },
+  limits: { maxDrainMs: 512, maxProcessedEvents: 384, maxScheduledEvents: 384, maxPendingEvents: 16, maxRequests: 128 },
+} satisfies ScenarioV3Config;
+
+export const latencyScenarios = {
+  incident: browserScenarioSchema.parse(latency),
+  replay: browserScenarioSchema.parse({ ...latency, api: { ...latency.api, capacity: 2 } }),
+};
+
+export const latencyOffered = 72;
+
 export const saturationComparisonWindow = { startMs: 3072, endMs: 4096 };
 
 /** Adds observations from whole source buckets covering this interval. */

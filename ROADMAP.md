@@ -14,6 +14,7 @@ This roadmap describes implemented and planned capabilities, not delivery dates 
 - **Scenario import/export:** local versioned JSON files preserve the complete validated configuration for read-only preview, explicit Start, and re-export. See ADR 0010.
 - **First guided investigation:** follow a drop in end-to-end completions under steady traffic, inspect API and database evidence, and compare the incident with earlier database recovery. The lesson uses event-derived results from two complete browser Worker runs.
 - **Database saturation investigation:** locate queue-full rejections during a burst and compare how a larger database queue affects completions, waiting, and latency.
+- **API latency investigation:** diagnose queueing during a burst with full request completion, then replay with an extra API slot and compare latency, utilization, and throughput.
 
 ## Next priority: evaluate the guided investigations
 

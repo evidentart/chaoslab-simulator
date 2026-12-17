@@ -160,4 +160,10 @@ All 192 requests are accepted at the API stage. The incident completes 132 reque
 
 Both runs record 64 offered, 32 completed, and 32 rejected over the same whole source buckets in `[3072,4096)` ms. The extra waiting places delay the first rejection and let the database process more requests as traffic subsides. One slot at 32 ms still provides up to 31.25 requests per second against 62.5 offered per second during the burst. Over the full arrival window, database utilization increases from 68.75% to 72.92% and mean queue length increases from 1.375 to 4.375 waiting requests.
 
+### Guided API latency
+
+Model 3 with seed 42 keeps both services up. The arrival window is `[0, 6144)` ms. The fixed arrival gap is 128 ms before 2048 ms, 32 ms until 3072 ms, and 128 ms thereafter. The API has one 48 ms processing slot and 16 waiting places. The database has one 16 ms processing slot and four waiting places. The replay increases API capacity to two slots. Both runs allow 128 requests, 384 scheduled and 384 processed events, 16 pending events, and 512 ms of drain.
+
+Both runs finish all 72 requests within the arrival window, with zero rejected, failed, or unfinished. Mean API wait falls from about 136.67 ms to zero, and mean completed latency falls from about 200.67 ms to 64 ms. Maximum completed latency falls from 576 ms to 64 ms. Database wait is zero in both runs. The API records 3,456 busy slot-ms in both runs, but utilization falls from 56.25% to 28.125% because two slots double the denominator. Arrival-window throughput is 11.71875 requests per second in both runs. Traffic buckets show counts by event time, while the latency summary measures elapsed time for completed requests.
+
 Future service types can implement the same narrow admission/start/completion rules when their behavior genuinely differs. Preserve event and result versioning so adding them does not silently reinterpret old exports.

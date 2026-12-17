@@ -10,6 +10,7 @@ import { fieldLabels, parseDraft, presetDraft, type ArrivalKind, type Draft, typ
 import { InvestigationPanel } from './InvestigationPanel.js';
 import { outageLesson } from './outageLesson.js';
 import { saturationLesson } from './saturationLesson.js';
+import { latencyLesson } from './latencyLesson.js';
 import { SimulationResults } from './SimulationResults.js';
 import type { ChartView } from './TrafficChart.js';
 
@@ -71,7 +72,7 @@ function ServiceFields({ service, draft, errors, onChange, onKindChange, onOutag
 }
 
 export function SimulationPanel() {
-  const [investigation, setInvestigation] = useState<'outage' | 'saturation' | null>(null);
+  const [investigation, setInvestigation] = useState<'outage' | 'saturation' | 'latency' | null>(null);
   const [configurationOpen, setConfigurationOpen] = useState(true);
   const [guidanceOpen, setGuidanceOpen] = useState(false);
   const [preset, setPreset] = useState<Preset>('fixed');
@@ -93,6 +94,7 @@ export function SimulationPanel() {
   const focusPreset = useRef(false);
   const outageButtonRef = useRef<HTMLButtonElement>(null);
   const saturationButtonRef = useRef<HTMLButtonElement>(null);
+  const latencyButtonRef = useRef<HTMLButtonElement>(null);
   const returningFromInvestigation = useRef<typeof investigation>(null);
 
   useEffect(() => {
@@ -114,7 +116,8 @@ export function SimulationPanel() {
     const previous = returningFromInvestigation.current;
     if (investigation === null && previous !== null) {
       returningFromInvestigation.current = null;
-      (previous === 'outage' ? outageButtonRef : saturationButtonRef).current?.focus();
+      const launches = { outage: outageButtonRef, saturation: saturationButtonRef, latency: latencyButtonRef };
+      launches[previous].current?.focus();
     }
   }, [investigation]);
 
@@ -227,6 +230,7 @@ export function SimulationPanel() {
     <div className="runner-actions investigation-entry">
       <button ref={outageButtonRef} type="button" disabled={fileActionsDisabled || readingFile} onClick={() => setInvestigation('outage')}>Investigate a request drop</button>
       <button ref={saturationButtonRef} type="button" disabled={fileActionsDisabled || readingFile} onClick={() => setInvestigation('saturation')}>Investigate requests rejected under load</button>
+      <button ref={latencyButtonRef} type="button" disabled={fileActionsDisabled || readingFile} onClick={() => setInvestigation('latency')}>Investigate slow requests</button>
     </div>
     <button type="button" className="configuration-toggle" aria-expanded={configurationOpen} aria-controls="configuration-content" onClick={() => setConfigurationOpen(!configurationOpen)}>{configurationOpen ? 'Hide configuration' : 'Show configuration'}</button>
     <div id="configuration-content" hidden={!configurationOpen}>
@@ -277,7 +281,7 @@ export function SimulationPanel() {
       {run?.result ? <SimulationResults result={run.result} draftChanged={draftChanged} preferredView={chartView} onViewChange={setChartView} /> : <section className="results-empty panel" aria-labelledby="empty-results-title"><p className="section-label">SIMULATED RESULTS</p><h2 id="empty-results-title">Your analysis starts here</h2><p>{active ? 'Simulation in progress. Results will appear when the run ends.' : run?.error ? 'The run could not produce results. Check the message and try again.' : 'Configure your workload and run the simulation to explore request activity and service pressure.'}</p><div className="empty-path" aria-hidden="true">◌ <span>→</span> ◇ <span>→</span> ◌</div><p>Results describe the simulated model, not real infrastructure.</p></section>}
     </div>
     </section>
-    {investigation !== null && <InvestigationPanel key={investigation} lesson={investigation === 'outage' ? outageLesson : saturationLesson} onExit={() => {
+    {investigation !== null && <InvestigationPanel key={investigation} lesson={{ outage: outageLesson, saturation: saturationLesson, latency: latencyLesson }[investigation]} onExit={() => {
       returningFromInvestigation.current = investigation;
       setInvestigation(null);
     }} />}
