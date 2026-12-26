@@ -24,8 +24,9 @@ for (const base of ['/', '/chaoslab-simulator/']) {
     await button('Start simulation').click();
     await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
 
-    const entry = button('Investigate slow requests');
+    const entry = button('Explore investigations');
     await entry.press('Enter');
+    await button('Start investigation: Slow requests').press('Enter');
     await expect(page.getByRole('heading', { name: 'Why are requests slow when none are failing?' })).toBeFocused();
     expect(await page.evaluate(() => window.latencyRuns.length)).toBe(1);
     await expect(button('Run incident')).toBeEnabled();
@@ -63,6 +64,9 @@ for (const base of ['/', '/chaoslab-simulator/']) {
     expect(runs).toHaveLength(2);
     expect(runs[1].config).toEqual({ ...runs[0].config, api: { ...runs[0].config.api, capacity: 2 } });
     for (const { result, direct } of runs) expect(result).toEqual(direct);
+    await button('Explore investigations').click();
+    await expect(page.getByRole('heading', { name: 'Investigations', exact: true })).toBeFocused();
+    await button('Start investigation: Slow requests').click();
     await button('Return to simulator').click();
     await expect(entry).toBeFocused();
     await expect(seed).toHaveValue('73');

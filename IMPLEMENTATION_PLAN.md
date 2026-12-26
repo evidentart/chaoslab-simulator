@@ -14,6 +14,8 @@ The database saturation investigation shares the guide flow and compares four an
 
 ## Current validation evidence
 
+The workbench offers an investigation hub with an optional path through the existing lessons. Navigation keeps the sandbox mounted and disposes the active guide controller when leaving its lesson. The hub and lesson state are held in page memory.
+
 The API latency investigation uses the shared guide with an initial completion and latency summary. Its replay adds one API slot. The comparison draws on arrival-window utilization and throughput, and on wait and latency summaries for requests that started service and completed, respectively. See [SIMULATION_MODELS.md](SIMULATION_MODELS.md) for the fixture and expected outcomes.
 
 Scenario import/export (2026-12-10, local working tree based on `cfca098`): ADR 0010 files preserve models 1–3, custom phases, outage settings, seeds, and browser budgets. The codec enforces UTF-8, structure, token spelling, version compatibility, shared browser limits, and lossless export. The workbench shows validated imports read-only, leaves previous results available, starts only on explicit request, and restores the preceding draft through **Return to presets**.

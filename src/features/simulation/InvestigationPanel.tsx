@@ -24,7 +24,10 @@ export interface InvestigationLesson {
   readonly Comparison: ComponentType<{ incident: RunResult; replay: RunResult }>;
 }
 
-export function InvestigationPanel({ lesson, onExit }: { lesson: InvestigationLesson; onExit: () => void }) {
+export function InvestigationPanel({ lesson, onExit, onHub, nextTitle, onNext }: {
+  lesson: InvestigationLesson; onExit: () => void; onHub: () => void;
+  nextTitle: string | null; onNext: () => void;
+}) {
   const { scenarios, expectedOffered, hypotheses, Symptoms, Evidence, Comparison } = lesson;
   const [run, setRun] = useState<RunState | null>(null);
   const [baseline, setBaseline] = useState<RunResult | null>(null);
@@ -94,6 +97,7 @@ export function InvestigationPanel({ lesson, onExit }: { lesson: InvestigationLe
     <h1 id="investigation-title" ref={heading} tabIndex={-1}>{lesson.title}</h1>
     <div className="runner-actions investigation-navigation">
       <button type="button" onClick={onExit}>Return to simulator</button>
+      <button type="button" onClick={onHub}>Return to investigations</button>
       {incident && <button type="button" onClick={restart}>Restart investigation</button>}
     </div>
     <p className="panel-intro">{lesson.intro}</p>
@@ -145,7 +149,10 @@ export function InvestigationPanel({ lesson, onExit }: { lesson: InvestigationLe
         </div>
         {baseline && run?.error && <p role="alert" className="run-error">{run.error.message}</p>}
       </section>}
-      {replay && <Comparison incident={incident} replay={replay} />}
+      {replay && <>
+        <Comparison incident={incident} replay={replay} />
+        <div className="runner-actions"><button type="button" onClick={onNext}>{nextTitle ? `Next investigation: ${nextTitle}` : 'Explore investigations'}</button></div>
+      </>}
     </>}
   </section>;
 }

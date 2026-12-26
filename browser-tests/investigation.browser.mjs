@@ -5,7 +5,8 @@ const start = (page) => button(page, 'Run incident');
 const compare = (page) => page.getByRole('table', { name: /Request outcomes through drain/ });
 
 async function inspectIncident(page) {
-  await button(page, 'Investigate a request drop').click();
+  await button(page, 'Explore investigations').click();
+  await button(page, 'Start investigation: Database outage').click();
   await start(page).click();
   await expect(page.getByRole('status').filter({ hasText: 'Incident complete' })).toBeVisible();
   await button(page, 'Reveal service evidence').click();
@@ -41,8 +42,9 @@ for (const base of ['/', '/chaoslab-simulator/']) {
     await button(page, 'Start simulation').click();
     await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
 
-    const entry = button(page, 'Investigate a request drop');
+    const entry = button(page, 'Explore investigations');
     await entry.press('Enter');
+    await button(page, 'Start investigation: Database outage').press('Enter');
     await expect(page.getByRole('heading', { name: 'Why did successful API requests drop?' })).toBeFocused();
     expect(await page.evaluate(() => window.investigationRuns.length)).toBe(1);
     await expect(page.getByRole('heading', { name: 'Request activity', exact: true })).toHaveCount(0);
@@ -92,6 +94,14 @@ for (const base of ['/', '/chaoslab-simulator/']) {
     expect(repeat).toEqual(replay);
     for (const { result, direct } of guided) expect(result).toEqual(direct);
 
+    await button(page, 'Next investigation: Database saturation').click();
+    await expect(button(page, 'Start investigation: Database saturation')).toBeFocused();
+    await button(page, 'Start investigation: Database outage').click();
+    await start(page).click();
+    await button(page, 'Reveal service evidence').click();
+    await selectPrediction(page);
+    await button(page, 'Recover the database earlier').click();
+    await expect(compare(page)).toBeVisible();
     await button(page, 'Restart investigation').click();
     await expect(start(page)).toBeEnabled();
     await expect(table).toHaveCount(0);
@@ -169,7 +179,8 @@ test('keeps the baseline through a cancelled replay and disposes a pending repla
   await expect(compare(page)).toHaveCount(0);
   await button(page, 'Return to simulator').click();
   expect(await page.evaluate(() => window.pendingReplay.terminated)).toBe(true);
-  await button(page, 'Investigate a request drop').click();
+  await button(page, 'Explore investigations').click();
+  await button(page, 'Start investigation: Database outage').click();
   await page.evaluate(async () => {
     const { worker, start } = window.pendingReplay;
     const { runScenario } = await import('/__test__/engine.js');

@@ -729,6 +729,17 @@ body { background:radial-gradient(ellipse at 65% 0,#142c50 0,transparent 60%),#0
 .workbench-results { container-type:inline-size; }
 
 .workbench[hidden] { display:none; }
+.dashboard-nav button { display:flex; flex-direction:column; align-items:center; justify-content:center; border:1px solid transparent; border-radius:10px; background:transparent; color:#b5d0e7; font:inherit; cursor:pointer; min-height:68px; gap:7px; font-size:12px; }
+.dashboard-nav button span:first-child { font-size:22px; line-height:1; }
+.dashboard-nav button:hover:not(:disabled), .dashboard-nav button:focus-visible { background:#16405a; color:#6ce2fb; }
+.dashboard-nav button:disabled { opacity:.48; cursor:not-allowed; }
+@container (max-width:740px) { .dashboard-nav button { flex:1 1 60px; min-width:0; } }
+.investigation-hub { padding:clamp(16px, 3vw, 28px); line-height:1.6; }
+.investigation-hub h2 { margin-top:24px; }
+.investigation-hub [tabindex="-1"]:focus { outline:2px solid #78e7ff; outline-offset:4px; }
+.investigation-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap:16px; padding-left:24px; }
+.investigation-card { min-width:0; padding:16px; border:1px solid #304b64; border-radius:10px; background:#0d2035; }
+.investigation-card h3 { margin:0; }
 .runner .investigation-entry { margin:0 0 12px; }
 .investigation { padding:clamp(12px, 3vw, 28px); line-height:1.6; }
 .investigation h1, .investigation h3 { margin:0; line-height:1.25; }

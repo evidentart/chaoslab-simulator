@@ -24,8 +24,9 @@ for (const base of ['/', '/chaoslab-simulator/']) {
     await button('Start simulation').click();
     await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
 
-    const entry = button('Investigate requests rejected under load');
+    const entry = button('Explore investigations');
     await entry.press('Enter');
+    await button('Start investigation: Database saturation').press('Enter');
     await expect(page.getByRole('heading', { name: 'Why are requests failing when every service is up?' })).toBeFocused();
     expect(await page.evaluate(() => window.saturationRuns.length)).toBe(1);
     await expect(button('Run incident')).toBeEnabled();
@@ -69,11 +70,15 @@ for (const base of ['/', '/chaoslab-simulator/']) {
     expect(replay.config).toEqual({ ...incident.config, database: { ...incident.config.database, queueCapacity: 12 } });
     for (const { result, direct } of runs) expect(result).toEqual(direct);
 
+    await button('Next investigation: Slow requests').click();
+    await expect(button('Start investigation: Slow requests')).toBeFocused();
+    await button('Start investigation: Database saturation').click();
     await button('Return to simulator').click();
     await expect(entry).toBeFocused();
     await expect(seed).toHaveValue('73');
     await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
-    await button('Investigate a request drop').click();
+    await entry.click();
+    await button('Start investigation: Database outage').click();
     await expect(page.getByRole('heading', { name: 'Why did successful API requests drop?' })).toBeFocused();
     await expect(button('Run incident')).toBeEnabled();
     await expect(table).toHaveCount(0);

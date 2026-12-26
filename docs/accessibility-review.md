@@ -4,6 +4,10 @@ Request Activity provides an explicit Rate trend / Interval counts / Activity he
 
 Automated browser tests cover selected keyboard interactions, validation, Worker execution, cancellation, responsive widths, and CSS zoom. They do not verify native browser zoom or screen-reader speech, and they do not establish WCAG conformance.
 
+## Investigation hub CSS zoom observation
+
+An automated Chrome check found document-level horizontal overflow with the investigation hub open at a 320-pixel viewport and 200% CSS zoom on the page body. The source of the overflow has not been isolated. The hub check passed at a 640-pixel viewport with 200% CSS zoom and forced-colors emulation, corresponding to 320 CSS pixels of effective width. Native browser zoom and manual accessibility review remain owner-deferred.
+
 ## Automated follow-up and manual review deferral — 2026-12-07
 
 Keyboard activation of **Skip to content** on the production subpath previously failed to focus the main landmark. The main and results fragment targets now accept link-driven focus without adding Tab stops. The regression activates both links with Enter and checks focus and navigation into and back out of the chart controls.
