@@ -60,6 +60,8 @@ Open the local address printed by Vite, choose a preset, and select **Start simu
 
 Select **Export Scenario** to download the active configuration as JSON. **Import Scenario** opens a local file and shows a read-only preview when validation succeeds. Select **Start simulation** to run it, or **Return to presets** to restore your previous draft. A failed import preserves your draft and results. Scenario files contain configuration only and require the matching engine version. See [ADR 0010](docs/adr/0010-scenario-file-format.md).
 
+After a completed sandbox run, select **Set as baseline** in **Experiment comparison**. Change a service setting and start another run. The comparison shows exact submitted settings and, when both runs finish with matching engine, model, seed, arrival settings, and observation window, shows how their metrics differ. **Inspect baseline metrics** opens the saved run's metrics on their own. **Replace baseline** pins the latest completed run. **Clear baseline** removes the pin. The baseline survives Reset and guided lessons during the current page session.
+
 Run the project checks with:
 
 ```sh
@@ -94,7 +96,7 @@ The browser runner caps each run at 10,000 requests, 30,000 processed and schedu
 
 ## Roadmap
 
-The baseline engine, browser runner, results dashboard, scheduled service outages, and scenario import/export are implemented. The next milestone is one guided investigation, tested with 5–10 uncoached developers or students before expanding. Broader accessibility review remains open. See [ROADMAP.md](ROADMAP.md).
+The browser workbench includes scheduled service outages, scenario import/export, guided investigations, and sandbox experiment comparison. Evaluating the guided investigations with 5–10 uncoached developers or students and broader accessibility review remain open. See [ROADMAP.md](ROADMAP.md).
 
 ## Documentation
 

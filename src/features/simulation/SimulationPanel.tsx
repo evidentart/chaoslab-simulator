@@ -11,6 +11,8 @@ import { InvestigationPanel } from './InvestigationPanel.js';
 import { InvestigationHub } from './InvestigationHub.js';
 import { investigations, type InvestigationId } from './investigationCatalog.js';
 import { SimulationResults } from './SimulationResults.js';
+import { SandboxComparison } from './SandboxComparison.js';
+import type { ExperimentRun } from './experimentComparison.js';
 import type { ChartView } from './TrafficChart.js';
 
 const statusLabels: Record<RunStatus, string> = {
@@ -79,6 +81,7 @@ export function SimulationPanel() {
   const [draft, setDraft] = useState<Draft>(() => presetDraft('fixed'));
   const [errors, setErrors] = useState<readonly FormError[]>([]);
   const [run, setRun] = useState<RunState | null>(null);
+  const [baseline, setBaseline] = useState<ExperimentRun | null>(null);
   const [chartView, setChartView] = useState<ChartView | null>(null);
   const [importedConfig, setImportedConfig] = useState<ScenarioConfig | null>(null);
   const [readingFile, setReadingFile] = useState(false);
@@ -120,6 +123,7 @@ export function SimulationPanel() {
   }, [view]);
 
   const active = run !== null && activeStatuses.includes(run.status);
+  const latest = run?.result && run.runId !== null ? { runId: run.runId, result: run.result } : null;
   const current = importedConfig === null ? parseDraft(draft) : { ok: true as const, config: importedConfig };
   const draftChanged = !!run?.result && (!current.ok || JSON.stringify(current.config) !== JSON.stringify(run.result.config));
   const fileActionsDisabled = active || run === null;
@@ -280,13 +284,14 @@ export function SimulationPanel() {
         <button ref={resetButtonRef} type="button" onClick={reset} disabled={run === null}>Reset</button>
       </div>
     </form>
-    <div className="run-status"><p role="status" aria-live="polite" aria-atomic="true"><span className={`run-dot ${run?.status ?? 'idle'}`} aria-hidden="true" />{run === null ? 'Preparing runner' : statusLabels[run.status]}</p>
+    <div className="run-status"><p role="status" aria-label="Simulation run status" aria-live="polite" aria-atomic="true"><span className={`run-dot ${run?.status ?? 'idle'}`} aria-hidden="true" />{run === null ? 'Preparing runner' : statusLabels[run.status]}</p>
       {active && run && <p className="run-progress" aria-live="off">Processed {run.processedEvents.toLocaleString('en-US')} events · Logical time {run.nowMs.toLocaleString('en-US')} ms</p>}
       {run?.error && <p className="run-error" role="alert">{run.error.message}</p>}
     </div>
     <p className="runner-note">Same configuration and seed reproduce results within the same engine build and JavaScript environment. Fixed inputs do not use random draws. Stochastic replay may differ between runtimes.</p>
     </div></div>
     <div className="workbench-results" id="results-area" tabIndex={-1}>{!run?.result && <header className="simulation-heading"><div><h1>Simulation Analytics</h1><p>Event-derived results from your browser-side simulation.</p></div></header>}
+      <SandboxComparison baseline={baseline} latest={latest} active={active} failed={run?.status === 'error'} onBaselineChange={setBaseline} />
       {run?.result ? <SimulationResults result={run.result} draftChanged={draftChanged} preferredView={chartView} onViewChange={setChartView} /> : <section className="results-empty panel" aria-labelledby="empty-results-title"><p className="section-label">SIMULATED RESULTS</p><h2 id="empty-results-title">Your analysis starts here</h2><p>{active ? 'Simulation in progress. Results will appear when the run ends.' : run?.error ? 'The run could not produce results. Check the message and try again.' : 'Configure your workload and run the simulation to explore request activity and service pressure.'}</p><div className="empty-path" aria-hidden="true">◌ <span>→</span> ◇ <span>→</span> ◌</div><p>Results describe the simulated model, not real infrastructure.</p></section>}
     </div>
     </section>

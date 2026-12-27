@@ -16,6 +16,7 @@ This roadmap describes implemented and planned capabilities, not delivery dates 
 - **Database saturation investigation:** locate queue-full rejections during a burst and compare how a larger database queue affects completions, waiting, and latency.
 - **API latency investigation:** diagnose queueing during a burst with full request completion, then replay with an extra API slot and compare latency, utilization, and throughput.
 - **Investigation hub:** choose any guided lesson from an optional recommended learning path and return to the sandbox with its state intact.
+- **Sandbox experiment comparison:** keep one completed run as a baseline, inspect exact submitted setting changes, and compare aggregate results from complete runs with matching model, seed, arrivals, and observation window.
 
 ## Next priority: evaluate the guided investigations
 
@@ -30,7 +31,7 @@ For the saturation lesson, ask learners to identify queue-full rejections and ex
 ## Planned later
 
 - **Optional local persistence:** bounded browser storage for scenarios.
-- Broader experiment analysis beyond the first investigation, informed by its evaluation and specified measurement rules.
+- Broader experiment analysis beyond the guided lessons and sandbox comparisons, informed by learner evaluation and specified measurement rules.
 
 ## Exploratory
 

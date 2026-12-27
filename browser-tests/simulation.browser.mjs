@@ -120,11 +120,11 @@ for (const base of ['/', '/chaoslab/', '/chaoslab-simulator/']) {
     await page.getByRole('button', { name: 'Start simulation' }).click();
     const cancel = page.getByRole('button', { name: 'Cancel', exact: true });
     await expect(cancel).toBeEnabled();
-    await expect(page.getByRole('status')).toHaveText(/Starting|Running/);
+    await expect(page.getByRole('status', { name: 'Simulation run status' })).toHaveText(/Starting|Running/);
     await cancel.click();
     await expect(page.getByRole('heading', { name: 'Run cancelled' })).toBeVisible();
     expect(await page.getByRole('heading', { name: 'Run cancelled' }).evaluate((element) => getComputedStyle(element).color)).not.toBe(completeColor);
-    await expect(page.getByRole('status')).toHaveText('Cancelled');
+    await expect(page.getByRole('status', { name: 'Simulation run status' })).toHaveText('Cancelled');
     await expect(page.getByText('This is a partial run.', { exact: false })).toBeVisible();
     await expect(page.getByText('Cancelled by visitor', { exact: false })).toBeVisible();
     await expect(page.getByText('Partial observations only.', { exact: false })).toBeVisible();
@@ -194,12 +194,12 @@ test('a Worker loading error is announced and a later run recovers', async ({ pa
   await page.route('**/assets/simulation.worker-*.js', (route) => route.abort());
   await page.goto('/');
   await page.getByRole('button', { name: 'Start simulation' }).click();
-  await expect(page.getByRole('status')).toHaveText('Failed');
+  await expect(page.getByRole('status', { name: 'Simulation run status' })).toHaveText('Failed');
   await expect(page.getByRole('alert')).toContainText('Simulation worker failed');
   await page.unroute('**/assets/simulation.worker-*.js');
   await page.getByRole('button', { name: 'Start simulation' }).click();
   await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('Completed');
+  await expect(page.getByRole('status', { name: 'Simulation run status' })).toHaveText('Completed');
 });
 
 test('keyboard navigation and invalid input provide connected feedback', async ({ page }) => {
@@ -242,7 +242,11 @@ test('keyboard navigation lands on the main and results targets', async ({ page 
   await page.keyboard.press('Enter');
   await expect(page.locator('#results-area')).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Set as baseline' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.getByLabel('Chart type')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: 'Set as baseline' })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(page.getByRole('button', { name: 'Reset' })).toBeFocused();
 });
@@ -271,7 +275,7 @@ test('forced-colors emulation preserves focus, feedback and traffic inspection a
   await seed.fill('1');
   await start.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).toHaveText('Completed');
+  await expect(page.getByRole('status', { name: 'Simulation run status' })).toHaveText('Completed');
 
   const inspection = page.getByRole('region', { name: /Traffic inspection/ });
   await inspection.locator('summary').first().focus();
@@ -349,7 +353,7 @@ test('keyboard cancellation keeps focus on an enabled control', async ({ page })
   await expect(reset).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Run cancelled' })).toBeVisible();
   await expect(reset).toBeFocused();
-  await expect(page.getByRole('status')).toHaveText('Cancelled');
+  await expect(page.getByRole('status', { name: 'Simulation run status' })).toHaveText('Cancelled');
   const partial = page.getByRole('region', { name: 'Run cancelled' });
   await expect(partial.getByText(/This is a partial run/)).toBeVisible();
   await expect(partial.getByLabel('Run summary').getByText('Unfinished', { exact: true })).toBeVisible();
@@ -879,7 +883,7 @@ test('results follow the submitted configuration and Reset restores the selected
   await page.getByRole('button', { name: 'Start simulation' }).click();
   await expect(page.getByRole('heading', { name: 'Run completed' })).toBeVisible();
   await expect(warning).toHaveCount(0);
-  await expect(page.locator('.result-caption').first()).toContainText('2');
+  await expect(page.getByRole('region', { name: 'Run completed' }).locator('.result-metadata')).toContainText('Seed 2');
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect(page.getByLabel('Random seed')).toHaveValue('1');
   await expect(page.getByRole('heading', { name: 'Your analysis starts here' })).toBeVisible();

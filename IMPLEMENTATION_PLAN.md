@@ -92,6 +92,7 @@ CI success does not establish live deployment, public release, manual accessibil
 
 - **Service failure and recovery (implemented):** Model version 3 and engine `m3.0.0` implement one optional bounded interval per service, loss of active and queued work, unavailable admission rejection, and empty-capacity recovery. Pre-scheduled boundaries retain insertion ordering; obsolete completions are removed without clock advancement or scheduling-budget refunds. Acceptance requires conservation, exact metrics, timestamp ties, cancellation/budgets, Worker parity, legacy regression comparison, and both browser suites. See ADR 0009 and the current validation evidence.
 - **Scenario import/export (implemented):** ADR 0010 defines the bounded versioned file contract. The workbench reads and downloads scenario files locally. Unsupported versions produce validation errors. Optional local persistence is separate planned work.
+- **Sandbox experiment comparison (implemented):** One explicit baseline and the current browser result support exact configuration diffs and paired aggregate metrics for complete runs with matching arrival inputs, engine, model, seed, and observation window. See [ARCHITECTURE.md](ARCHITECTURE.md) for retention and replay rules.
 - Retries, circuit breakers, load balancing, and message queues require separately specified semantics and tests.
 
 ## Engineering checks
