@@ -4,7 +4,7 @@
 
 <h1 align="center">ChaosLab</h1>
 
-<p align="center"><strong>An open-source distributed-systems simulator evolving into a failure-investigation learning lab.</strong></p>
+<p align="center"><strong>An open-source distributed-systems simulator and failure-investigation learning lab.</strong></p>
 
 <p align="center"><a href="https://evidentart.github.io/chaoslab-simulator/"><strong>Launch ChaosLab</strong></a></p>
 

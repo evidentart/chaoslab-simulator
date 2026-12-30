@@ -6,9 +6,9 @@ The headless engine, stochastic inputs, scheduled service outages, Worker lifecy
 
 The browser guide uses a model-3 database outage under fixed traffic. Learners inspect intervals, review stage counters, choose an explanation, and predict the effect of moving database recovery earlier. The guide derives the replay from the baseline by changing only recovery time. It compares complete, browser-validated results with matching cohort and observation window. Interrupted runs provide retry feedback, and exiting the guide ends its Worker and restores the sandbox. See [SIMULATION_MODELS.md](SIMULATION_MODELS.md) for the fixture and expected measurements.
 
-The remaining milestone is a pilot with 5–10 uncoached developers or students. Aim for at least 80% to identify the failing stage, cite evidence, and explain the differing effects on rejected and failed work. Use recurring points of confusion to revise the lesson before adding more investigations.
+A proposed, deferred pilot would involve 5–10 uncoached developers or students. Aim for at least 80% to identify the failing stage, cite evidence, and explain the differing effects on rejected and failed work. Use recurring points of confusion to revise the lesson before adding more investigations.
 
-See [ROADMAP.md](ROADMAP.md) for priorities and [SIMULATION_MODELS.md](SIMULATION_MODELS.md) for the current model's semantics and limits.
+See [ROADMAP.md](ROADMAP.md) for project status and [SIMULATION_MODELS.md](SIMULATION_MODELS.md) for the current model's semantics and limits.
 
 The database saturation investigation shares the guide flow and compares four and twelve database waiting places under the same phased burst. Its results use whole traffic buckets for the mid-burst interval, time-weighted resource metrics over the arrival window, and wait and latency summaries for their respective populations. Each guide compares complete results for its own fixture and keeps the baseline available for retry after an interrupted intervention.
 
@@ -91,7 +91,7 @@ CI success does not establish live deployment, public release, manual accessibil
 ## Capability status and planned work
 
 - **Service failure and recovery (implemented):** Model version 3 and engine `m3.0.0` implement one optional bounded interval per service, loss of active and queued work, unavailable admission rejection, and empty-capacity recovery. Pre-scheduled boundaries retain insertion ordering; obsolete completions are removed without clock advancement or scheduling-budget refunds. Acceptance requires conservation, exact metrics, timestamp ties, cancellation/budgets, Worker parity, legacy regression comparison, and both browser suites. See ADR 0009 and the current validation evidence.
-- **Scenario import/export (implemented):** ADR 0010 defines the bounded versioned file contract. The workbench reads and downloads scenario files locally. Unsupported versions produce validation errors. Optional local persistence is separate planned work.
+- **Scenario import/export (implemented):** ADR 0010 defines the bounded versioned file contract. The workbench reads and downloads scenario files locally. Unsupported versions produce validation errors. Optional local persistence is a separate possible future capability.
 - **Sandbox experiment comparison (implemented):** One explicit baseline and the current browser result support exact configuration diffs and paired aggregate metrics for complete runs with matching arrival inputs, engine, model, seed, and observation window. See [ARCHITECTURE.md](ARCHITECTURE.md) for retention and replay rules.
 - Retries, circuit breakers, load balancing, and message queues require separately specified semantics and tests.
 

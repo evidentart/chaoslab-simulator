@@ -6,7 +6,7 @@ Automated browser tests cover selected keyboard interactions, validation, Worker
 
 ## Investigation hub CSS zoom observation
 
-An automated Chrome check found document-level horizontal overflow with the investigation hub open at a 320-pixel viewport and 200% CSS zoom on the page body. The source of the overflow has not been isolated. The hub check passed at a 640-pixel viewport with 200% CSS zoom and forced-colors emulation, corresponding to 320 CSS pixels of effective width. Native browser zoom and manual accessibility review remain owner-deferred.
+An automated Chrome check previously found document-level horizontal overflow with the investigation hub open at a 320-pixel viewport and 200% CSS zoom on the page body. A regression now checks this case after wrapping investigation buttons, the topology tag, and footer text. The hub check passed at a 640-pixel viewport with 200% CSS zoom and forced-colors emulation, corresponding to 320 CSS pixels of effective width. Native browser zoom and manual accessibility review remain owner-deferred.
 
 ## Automated follow-up and manual review deferral — 2026-12-07
 
@@ -81,11 +81,11 @@ These manual scenarios were not performed; operating-system scaling and interact
 
 ## Preparation
 
-Build with `npm run build:frontend`, then run `node browser-tests/server.mjs` from the repository root. Open `http://127.0.0.1:4178/` in installed Chrome and Edge; the same build is also served at `http://127.0.0.1:4178/chaoslab/`. Stop the server after the review. Use an approximately 1280 × 1024 CSS-pixel viewport at 100% zoom when the display permits; record the actual viewport and operating-system scaling.
+Build with `npm run build:frontend`, then run `node browser-tests/server.mjs` from the repository root. Open `http://127.0.0.1:4178/` in installed Chrome and Edge; the same build is also served at `http://127.0.0.1:4178/chaoslab-simulator/`. Stop the server after the review. Use an approximately 1280 × 1024 CSS-pixel viewport at 100% zoom when the display permits; record the actual viewport and operating-system scaling.
 
 ## Native browser zoom and keyboard
 
-In each browser, use its own zoom controls at 100%, 200%, and 400%. At each level, navigate with Tab and Shift+Tab; select and edit all three presets; submit an empty seed; run a valid configuration; and cancel an active run using horizon `10000` and arrival gap `1`. Inspect completed and partial results. Record whether controls, focus indicators, error text, and results remain visible and usable without unintended horizontal scrolling. Repeat a valid run at `/chaoslab/`, then restore the original zoom level. Inspect narrow viewports (including 320 and 375 CSS pixels), enlarged text, rendered contrast, and Windows forced colors separately.
+In each browser, use its own zoom controls at 100%, 200%, and 400%. At each level, navigate with Tab and Shift+Tab; select and edit all three presets; submit an empty seed; run a valid configuration; and cancel an active run using horizon `10000` and arrival gap `1`. Inspect completed and partial results. Record whether controls, focus indicators, error text, and results remain visible and usable without unintended horizontal scrolling. Repeat a valid run at `/chaoslab-simulator/`, then restore the original zoom level. Inspect narrow viewports (including 320 and 375 CSS pixels), enlarged text, rendered contrast, and Windows forced colors separately.
 
 Use [WCAG 2.2 reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html), [resize text](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html), and [focus not obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) as review references; a checklist pass is not a full conformance evaluation.
 

@@ -96,3 +96,17 @@ test('hub remains navigable at narrow width with forced colors and zoom', async 
   await expect(page.getByRole('button', { name: 'Start investigation: Slow requests' })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
+
+test('hub and surrounding content reflow at 320px with 200% CSS zoom', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/chaoslab-simulator/');
+  await page.getByRole('button', { name: 'Explore investigations' }).click();
+  await page.locator('body').evaluate((body) => { body.style.zoom = '2'; });
+  for (const name of ['Database outage', 'Database saturation', 'Slow requests']) {
+    const start = page.getByRole('button', { name: `Start investigation: ${name}` });
+    await start.focus();
+    await expect(start).toBeFocused();
+    await expect(start).toBeInViewport();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
+});

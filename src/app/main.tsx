@@ -20,7 +20,7 @@ function App() {
             <img src={logo} alt="ChaosLab" />
           </a>
           <span className="topbar-description">SIMULATION WORKBENCH <span>/</span> BASELINE MODEL</span>
-          <div className="topbar-end"><span className="status"><span aria-hidden="true" />Runs locally</span><span className="topbar-version">EARLY DEVELOPMENT</span></div>
+          <div className="topbar-end"><span className="status"><span aria-hidden="true" />Runs locally</span></div>
         </div>
       </header>
 
@@ -40,7 +40,7 @@ function App() {
                     <li className="stage" key={stage.number}>
                       <div className="stage-top"><span className="stage-icon" aria-hidden="true">{index === 0 ? '↗' : index === 1 ? '▦' : '▤'}</span><span className="stage-label">{stage.label}</span><span className="stage-number">{stage.number}</span></div>
                       <h3>{stage.name}</h3><p>{stage.description}</p>
-                      <span className="stage-meta">{index > 0 ? 'BOUNDED FIFO QUEUE' : 'FIXED OR STOCHASTIC'}</span>
+                      <span className="stage-meta">{index > 0 ? 'BOUNDED FIFO QUEUE' : 'FIXED, PHASED OR STOCHASTIC'}</span>
                     </li>
                   ))}
                 </ol>

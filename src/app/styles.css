@@ -22,7 +22,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .topbar-description { border-left: 1px solid #344254; padding-left: 24px; color: #a6b8cc; font: 600 11px ui-monospace, monospace; }
 .topbar-description span, .section-label span { color: #8196ad; margin: 0 5px; }
 .topbar-end { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
-.topbar-version { color: #9bacbf; font: 600 10px ui-monospace, monospace; letter-spacing: .08em; }
 .status { border: 1px solid #36544f; border-radius: 30px; padding: 7px 11px; color: #b6e4d3; font-size: 11px; font-weight: 650; white-space: nowrap; }
 .status > span, .tag-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #83cfb0; margin-right: 6px; vertical-align: 1px; }
 .page { margin: 0 auto; }
@@ -37,7 +36,7 @@ h1 span { color: #a9bed6; }
 .panel-heading { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; }
 .section-label { color: #93bdf5; margin-bottom: 8px; }
 h2 { color: #f0f5fb; font-size: 20px; letter-spacing: -.02em; margin-bottom: 0; }
-.tag { color: #bdcde0; border: 1px solid #354c64; border-radius: 4px; padding: 7px 10px; white-space: nowrap; }
+.tag { color: #bdcde0; border: 1px solid #354c64; border-radius: 4px; padding: 7px 10px; max-width: 100%; overflow-wrap: anywhere; }
 .panel-intro { color: #b0bfd0; line-height: 1.6; margin: 10px 0 20px; max-width: 780px; }
 .stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; gap: 22px; padding: 0; margin: 0; }
 .stage { position: relative; min-width: 0; background: #142235; border: 1px solid #30445b; border-radius: 6px; padding: 18px 20px; }
@@ -114,6 +113,7 @@ h3 { color: #eef4fb; font-size: 15px; margin-bottom: 7px; }
 .result-service { background: #142235; border: 1px solid #30445a; padding: 18px; border-radius: 6px; min-width: 0; }
 .result-service h4 { margin: 0; font-size: 14px; color: #edf5ff; }
 footer { display: flex; justify-content: space-between; gap: 20px; color: #a2b5ca; padding: 30px 0 38px; font-size: 10px; letter-spacing: .09em; }
+footer span { min-width: 0; overflow-wrap: anywhere; }
 .footer-divider { color: #8fa6c0; margin: 0 5px; }
 
 /* Bounded event counts are drawn as steps; all decorative marks are separate from the data table. */
@@ -197,7 +197,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; color: #a2b5c
 @media (max-width: 650px) {
   .topbar-inner { min-height: 64px; gap: 10px; }
   .brand { width: min(145px, 45%); height: 42px; }
-  .topbar-description, .topbar-version { display: none; }
+  .topbar-description { display: none; }
   .status { font-size: 11px; }
   .panel-heading { flex-wrap: wrap; }
   .stages, .runner-fields, .top-fields, .service-results, .run-metrics { grid-template-columns: 1fr; }
@@ -507,7 +507,7 @@ body { background:radial-gradient(ellipse at 65% 0,#142c50 0,transparent 60%),#0
 .runner .field-hint { font-size:12px; line-height:1.4; }
 .runner .safety-limits { margin-top:14px; padding-top:12px; }
 .runner-actions { gap:8px; margin-top:16px; }
-.runner-actions button { padding:9px 12px; font-size:12px; min-height:42px; }
+.runner-actions button { padding:9px 12px; font-size:12px; min-height:42px; max-width:100%; overflow-wrap:anywhere; }
 .runner-actions .primary-button { background:linear-gradient(110deg,#54ebc0,#32d8a6); border-color:#76edca; padding-inline:16px; box-shadow:0 0 18px #36e4b020; }
 .imported-configuration { min-width: 0; border: 1px solid #4d6179; border-radius: 8px; padding: 12px; }
 .imported-configuration h3 { font-size: 14px; margin: 0 0 8px; }
@@ -972,3 +972,6 @@ body { background:radial-gradient(ellipse at 65% 0,#142c50 0,transparent 60%),#0
   .runner-results .traffic-chart .activity-legend { margin-bottom:8px; }
   .runner-results .traffic-chart[data-view='rate'] .activity-legend { margin-top:4px; margin-bottom:0; }
 }
+
+/* Allow long labels to reflow at very narrow effective widths. */
+.page { overflow-wrap: anywhere; }
